@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env
+conda-meta/
+
+# IDE
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dataset - do not push raw data
+data/raw/
+data/processed/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# Python environment variables
+.env.*

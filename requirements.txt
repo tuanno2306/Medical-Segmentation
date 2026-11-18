@@ -1,0 +1,11 @@
+torch
+torchvision
+numpy
+pillow
+opencv-python
+albumentations
+scikit-learn
+matplotlib
+pandas
+pyyaml
+tqdm

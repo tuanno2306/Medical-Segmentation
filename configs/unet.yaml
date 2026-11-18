@@ -1,0 +1,30 @@
+seed: 42
+
+data:
+  image_size: 352
+  batch_size: 2
+  num_workers: 0
+
+model:
+  in_channels: 3
+  out_channels: 1
+  bilinear: true
+
+training:
+  epochs: 50
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  patience: 10
+
+loss:
+  bce_weight: 0.5
+  focal_weight: 0.5
+  alpha: 0.75
+  gamma: 2.0
+
+optimizer:
+  name: Adam
+
+checkpoint:
+  save_dir: outputs/checkpoints
+  best_model: best_unet.pth
