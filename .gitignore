@@ -35,3 +35,5 @@ data/processed/
 
 # Python environment variables
 .env.*
+
+outputs/checkpoints
