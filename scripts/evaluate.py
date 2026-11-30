@@ -65,7 +65,7 @@ def main():
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     config = checkpoint["config"]
     size = config["image_size"]
-    model = build_model(config)
+    model = build_model(config, pretrained=False)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.to(device).eval()
     dataset = PolypDataset(args.data_dir, args.split_file, (size, size),

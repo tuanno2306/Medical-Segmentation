@@ -3,9 +3,14 @@
 from .unet import UNet
 
 
-def build_model(config):
+def build_model(config, *, pretrained=True):
     """Build the segmentation model specified by a saved experiment."""
     encoder = config.get("encoder", "scratch")
     if encoder == "scratch":
         return UNet(base_channels=config["base_channels"])
+    if encoder == "efficientnet-b0":
+        from .efficientnet_encoder import EfficientNetB0Encoder
+        from .pretrained_unet import PretrainedUNet
+
+        return PretrainedUNet(EfficientNetB0Encoder(pretrained=pretrained))
     raise ValueError(f"Encoder {encoder!r} has no registered U-Net implementation")

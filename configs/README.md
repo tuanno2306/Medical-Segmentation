@@ -9,7 +9,7 @@ Run commands from the repository root. The training script reads `configs/compar
 | `resnet50` | Hieu | ImageNet-1K encoder |
 | `efficientnet-b0` | Dung | ImageNet-1K encoder |
 
-The scratch model is implemented. Register the three pretrained variants in `src.models.build_model` as they are developed. Use the same five-stage U-Net decoder with widths 256, 128, 64, 32 and 16, 2x upsampling and encoder skip connections at matching resolutions. Initialize the decoder from scratch and fine-tune every layer from epoch one. Record the exact encoder weights used. EfficientNet-B2 is an optional additional run.
+The scratch and EfficientNet-B0 models are implemented. Register the ResNet variants in `src.models.build_model` as they are developed. Use the same five-stage U-Net decoder with widths 256, 128, 64, 32 and 16, 2x upsampling and encoder skip connections at matching resolutions. Initialize the decoder from scratch and fine-tune every layer from epoch one. Record the exact encoder weights used. EfficientNet-B2 is an optional additional run.
 
 ## Training and scoring
 
