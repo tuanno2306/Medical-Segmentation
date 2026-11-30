@@ -1,0 +1,6 @@
+{
+    "best_val_dice": 0.8525002068934258,
+    "best_val_dice_epoch": 99,
+    "best_val_iou": 0.7429197042253902,
+    "best_val_iou_epoch": 99
+}

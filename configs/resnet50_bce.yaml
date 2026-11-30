@@ -1,0 +1,30 @@
+encoder: resnet50
+pretrained: true
+pretrained_weights: IMAGENET1K_V2
+
+data_dir: data/raw/Kvasir-SEG
+split_path: data/splits/kvasir_split.json
+
+epochs: 60
+batch_size: 4
+image_size: 256
+workers: 0
+seed: 42
+
+learning_rate: 0.0001
+threshold: 0.5
+
+rgb_mean: [0.485, 0.456, 0.406]
+rgb_std: [0.229, 0.224, 0.225]
+
+loss: bce
+optimizer: Adam
+weight_decay: 0.0
+adam_betas: [0.9, 0.999]
+adam_eps: 1.0e-8
+
+wandb_entity: noct2306-uet
+wandb_project: BTL_DL_2026
+
+output_dir: outputs/comparison/resnet50_bce_fullmetrics
+wandb_run_name: unet-resnet50-bce

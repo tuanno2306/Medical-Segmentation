@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import torch
 import yaml
 from torch.amp import autocast
@@ -6,12 +9,15 @@ from tqdm import tqdm
 from src.models.unet import UNet
 from src.datasets.build_dataloader import build_dataloaders
 from src.engine.losses import CombinedLoss
-from src.metrics.segmentation_metrics import dice_score, iou_score
+from src.metrics.segmentation_metrics import SegmentationMetrics
 
 
 def main():
     with open("configs/unet.yaml", "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
+
+    output_dir = Path("outputs/runs/unet_full_metrics")
+    checkpoint_path = output_dir / "checkpoints" / "best_unet.pth"
 
     device = torch.device(
         "cuda" if torch.cuda.is_available() else "cpu"
@@ -29,7 +35,7 @@ def main():
     ).to(device)
 
     checkpoint = torch.load(
-        "outputs/checkpoints/best_unet.pth",
+        checkpoint_path,
         map_location=device,
         weights_only=False
     )
@@ -47,8 +53,8 @@ def main():
     use_amp = device.type == "cuda"
 
     total_loss = 0.0
-    total_dice = 0.0
-    total_iou = 0.0
+    total_samples = 0
+    metrics = SegmentationMetrics(threshold=0.5)
 
     with torch.no_grad():
         for images, masks in tqdm(test_loader, desc="Testing"):
@@ -65,16 +71,27 @@ def main():
             batch_size = images.size(0)
 
             total_loss += loss.item() * batch_size
-            total_dice += dice_score(logits, masks).item() * batch_size
-            total_iou += iou_score(logits, masks).item() * batch_size
+            total_samples += batch_size
 
-    n = len(test_loader.dataset)
+            metrics.update(logits, masks)
+
+    results = metrics.compute()
+    results["loss"] = total_loss / total_samples
+    results["checkpoint_epoch"] = checkpoint["epoch"]
 
     print("\nTest Results")
     print("Checkpoint epoch:", checkpoint["epoch"])
-    print(f"Test Loss: {total_loss / n:.4f}")
-    print(f"Test Dice: {total_dice / n:.4f}")
-    print(f"Test IoU: {total_iou / n:.4f}")
+
+    for name, value in results.items():
+        if isinstance(value, (int, float)):
+            print(f"{name}: {value:.4f}")
+
+    result_path = output_dir / "test_results.json"
+
+    with open(result_path, "w", encoding="utf-8") as f:
+        json.dump(results, f, indent=4)
+
+    print(f"\nTest results saved to: {result_path}")
 
 
 if __name__ == "__main__":

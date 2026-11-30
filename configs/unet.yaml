@@ -11,10 +11,16 @@ model:
   bilinear: true
 
 training:
-  epochs: 50
-  learning_rate: 0.0001
+  epochs: 100
+  learning_rate: 0.00005
   weight_decay: 0.0001
-  patience: 10
+  patience: 15
+
+scheduler:
+  mode: max
+  factor: 0.5
+  patience: 5
+  min_lr: 0.000001
 
 loss:
   bce_weight: 0.5

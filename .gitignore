@@ -36,4 +36,19 @@ data/processed/
 # Python environment variables
 .env.*
 
-outputs/checkpoints
+# Model checkpoints
+outputs/**/checkpoints/
+outputs/**/*.pth
+outputs/**/*.pt
+outputs/**/*.ckpt
+
+# Training logs and metrics (stored on W&B)
+outputs/**/history.csv
+outputs/**/test_results.json
+outputs/**/training_summary.json
+
+# W&B local logs
+wandb/
+
+# Other temporary training artifacts
+outputs/**/events.out.tfevents.*

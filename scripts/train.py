@@ -11,6 +11,8 @@ from src.utils.seed import set_seed
 def main():
     with open("configs/unet.yaml", "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
+    
+    config["output_dir"] = "outputs/runs/unet_full_metrics"
 
     set_seed(config["seed"])
 
