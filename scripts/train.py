@@ -14,7 +14,7 @@ from src.datasets.transform import SegmentationTransform
 from src.engine.evaluator import Evaluator
 from src.engine.losses import build_loss
 from src.engine.trainer import Trainer
-from src.models import ResNet34UNet
+from src.models import build_model
 from src.utils.checkpoint import load_checkpoint
 from src.utils.logger import WandbLogger
 from src.utils.seed import set_seed
@@ -88,14 +88,7 @@ def main() -> None:
     )
 
     model_cfg = cfg["model"]
-    model = ResNet34UNet(
-        in_channels=model_cfg["in_channels"],
-        num_classes=model_cfg["num_classes"],
-        pretrained=model_cfg["pretrained"],
-        freeze_encoder=model_cfg["freeze_encoder"],
-        bilinear=model_cfg["bilinear"],
-        dropout=model_cfg["dropout"],
-    ).to(device)
+    model = build_model(model_cfg).to(device)
 
     train_cfg = cfg["training"]
     param_groups = model.get_param_groups(

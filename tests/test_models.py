@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from src.engine.losses import BCEDiceLoss
 from src.engine.trainer import Trainer
-from src.models import ResNet34UNet
+from src.models import ResNet34UNet, SegFormer, build_model
 from src.utils.logger import WandbLogger
 
 
@@ -190,3 +190,93 @@ def test_build_loss() -> None:
     assert isinstance(build_loss("bce_dice"), BCEDiceLoss)
     with pytest.raises(ValueError):
         build_loss("unknown_loss")
+
+
+@pytest.mark.parametrize(
+    "in_channels,num_classes,height,width",
+    [
+        (3, 1, 256, 256),
+        (3, 3, 352, 352),
+        (1, 1, 256, 256),
+        (3, 1, 250, 250),  # Non-multiple of 32
+    ],
+)
+def test_segformer_output_shape(
+    in_channels: int, num_classes: int, height: int, width: int
+) -> None:
+    model = SegFormer(
+        backbone="nvidia/mit-b0",
+        in_channels=in_channels,
+        num_classes=num_classes,
+        pretrained=False,
+    )
+    x = torch.randn(2, in_channels, height, width)
+    out = model(x)
+    assert out.shape == (2, num_classes, height, width)
+
+
+def test_segformer_freeze_unfreeze_and_param_groups() -> None:
+    model = SegFormer(
+        backbone="nvidia/mit-b0", pretrained=False, freeze_encoder=True
+    )
+    x = torch.randn(1, 3, 128, 128)
+    loss = model(x).sum()
+    loss.backward()
+
+    for module in model._encoder_modules():
+        for param in module.parameters():
+            assert not param.requires_grad
+            assert param.grad is None
+
+    for module in model._decoder_modules():
+        for param in module.parameters():
+            assert param.requires_grad
+            assert param.grad is not None
+
+    model.unfreeze_encoder()
+    for module in model._encoder_modules():
+        for param in module.parameters():
+            assert param.requires_grad
+
+    groups = model.get_param_groups(encoder_lr=1e-4, decoder_lr=5e-4)
+    assert len(groups) == 2
+    assert groups[0]["lr"] == 1e-4
+    assert groups[1]["lr"] == 5e-4
+
+
+def test_build_model_factory() -> None:
+    unet = build_model({"name": "resnet34_unet", "pretrained": False})
+    assert isinstance(unet, ResNet34UNet)
+
+    segformer = build_model(
+        {"name": "segformer", "backbone": "nvidia/mit-b0", "pretrained": False}
+    )
+    assert isinstance(segformer, SegFormer)
+
+    with pytest.raises(ValueError):
+        build_model({"name": "unknown_model"})
+
+
+def test_segformer_trainer_smoke(tmp_path: Path) -> None:
+    model = SegFormer(backbone="nvidia/mit-b0", pretrained=False)
+    optimizer = torch.optim.AdamW(
+        model.get_param_groups(encoder_lr=1e-4, decoder_lr=1e-3)
+    )
+    criterion = BCEDiceLoss()
+    logger = WandbLogger(enabled=False)
+
+    imgs = torch.randn(4, 3, 64, 64)
+    masks = (torch.rand(4, 1, 64, 64) > 0.5).float()
+    loader = DataLoader(TensorDataset(imgs, masks), batch_size=2)
+
+    trainer = Trainer(
+        model=model,
+        optimizer=optimizer,
+        criterion=criterion,
+        device=torch.device("cpu"),
+        logger=logger,
+        checkpoint_dir=tmp_path,
+        log_image_every_n_epochs=0,
+    )
+    best_ckpt = trainer.fit(train_loader=loader, val_loader=loader, epochs=1)
+    assert best_ckpt.exists()
