@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-
+import argparse
 import torch
 import torch.nn as nn
 import yaml
@@ -14,7 +14,14 @@ from src.models.build_model import build_model
 
 
 def main():
-    config_path = "configs/resnet50_bce.yaml"
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--config",
+        default="configs/resnet50_bce.yaml"
+    )
+    args = parser.parse_args()
+
+    config_path = args.config
 
     with open(config_path, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
@@ -31,9 +38,21 @@ def main():
         num_workers=config["workers"]
     )
 
+    model_kwargs = {}
+
+    if config["encoder"] == "transunet":
+        model_kwargs = {
+            "embed_dim": config.get("embed_dim", 384),
+            "num_heads": config.get("num_heads", 6),
+            "num_layers": config.get("num_layers", 6),
+            "mlp_dim": config.get("mlp_dim", 1536),
+            "dropout": config.get("dropout", 0.1)
+        }
+
     model = build_model(
         encoder_id=config["encoder"],
-        pretrained=False
+        pretrained=False,
+        **model_kwargs
     ).to(device)
 
     output_dir = Path(config["output_dir"])

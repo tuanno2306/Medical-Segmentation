@@ -1,14 +1,20 @@
-
 import csv
 import json
 from pathlib import Path
-
+import argparse
 import wandb
 import yaml
 
 
 def main():
-    with open("configs/resnet50_bce.yaml", "r", encoding="utf-8") as f:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--config",
+        default="configs/resnet50_bce.yaml"
+    )
+    args = parser.parse_args()
+
+    with open(args.config, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
 
     output_dir = Path(config["output_dir"])

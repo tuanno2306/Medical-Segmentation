@@ -60,9 +60,21 @@ def main():
         num_workers=config["workers"]
     )
 
+    model_kwargs = {}
+
+    if config["encoder"] == "transunet":
+        model_kwargs = {
+            "embed_dim": config.get("embed_dim", 384),
+            "num_heads": config.get("num_heads", 6),
+            "num_layers": config.get("num_layers", 6),
+            "mlp_dim": config.get("mlp_dim", 1536),
+            "dropout": config.get("dropout", 0.1),
+        }
+
     model = build_model(
         encoder_id=config["encoder"],
-        pretrained=config["pretrained"]
+        pretrained=config["pretrained"],
+        **model_kwargs
     )
 
     print("Encoder:", config["encoder"])
@@ -92,12 +104,12 @@ def main():
         wandb_run = wandb.init(
             entity=config["wandb_entity"],
             project=config["wandb_project"],
-            name="unet-resnet50-bce",
+            name=config.get("wandb_run_name", config["encoder"]),
             config=config
         )
 
-    with open(output_dir / "wandb_run_id.txt", "w") as f:
-        f.write(wandb_run.id)
+        with open(output_dir / "wandb_run_id.txt", "w", encoding="utf-8") as f:
+            f.write(wandb_run.id)
 
     try:
         trainer.train(
