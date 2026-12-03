@@ -5,9 +5,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import torch
+import yaml
 from torch.utils.data import DataLoader, TensorDataset
 
-from src.engine.losses import BCEDiceLoss
+from src.engine.losses import BCEDiceLoss, DiceLoss, FocalLoss, build_loss
 from src.engine.trainer import Trainer
 from src.models import ResNet34UNet, SegFormer, build_model
 from src.utils.logger import WandbLogger
@@ -183,13 +184,88 @@ def test_trainer_early_stopping(tmp_path: Path) -> None:
 
 
 def test_build_loss() -> None:
-    from src.engine.losses import DiceLoss, build_loss
-
     assert isinstance(build_loss("bce"), torch.nn.BCEWithLogitsLoss)
     assert isinstance(build_loss("dice"), DiceLoss)
     assert isinstance(build_loss("bce_dice"), BCEDiceLoss)
+    focal = build_loss("focal", focal_alpha=0.25, focal_gamma=2.0)
+    assert isinstance(focal, FocalLoss)
+    assert focal.alpha == 0.25
+    assert focal.gamma == 2.0
     with pytest.raises(ValueError):
         build_loss("unknown_loss")
+
+
+def test_focal_loss_properties() -> None:
+    logits = torch.randn(2, 1, 16, 16, requires_grad=True)
+    targets = (torch.rand(2, 1, 16, 16) > 0.5).float()
+
+    criterion = FocalLoss(alpha=0.25, gamma=2.0)
+    loss = criterion(logits, targets)
+    assert loss.ndim == 0
+    assert torch.isfinite(loss)
+    assert loss.item() >= 0.0
+    loss.backward()
+    assert logits.grad is not None
+    assert torch.isfinite(logits.grad).all()
+
+    # With alpha=None and gamma=0.0, FocalLoss reduces exactly to BCEWithLogitsLoss
+    focal_as_bce = FocalLoss(alpha=None, gamma=0.0)
+    bce = torch.nn.BCEWithLogitsLoss()
+    assert torch.allclose(
+        focal_as_bce(logits.detach(), targets),
+        bce(logits.detach(), targets),
+        atol=1e-6,
+    )
+
+    # Higher gamma suppresses easy (confident correct) examples relative to hard examples
+    easy_logits = torch.tensor([[[[5.0]]]])
+    hard_logits = torch.tensor([[[[-2.0]]]])
+    pos_target = torch.tensor([[[[1.0]]]])
+    fl_g0 = FocalLoss(alpha=None, gamma=0.0)
+    fl_g2 = FocalLoss(alpha=None, gamma=2.0)
+    ratio_g0 = (fl_g0(easy_logits, pos_target) / fl_g0(hard_logits, pos_target)).item()
+    ratio_g2 = (fl_g2(easy_logits, pos_target) / fl_g2(hard_logits, pos_target)).item()
+    assert ratio_g2 < ratio_g0
+
+
+@pytest.mark.parametrize(
+    "config_name,expected_loss,expected_cls",
+    [
+        ("segformer_b4_dice.yaml", "dice", DiceLoss),
+        ("segformer_b4_focal.yaml", "focal", FocalLoss),
+    ],
+)
+def test_segformer_b4_loss_configs(
+    config_name: str, expected_loss: str, expected_cls: type[torch.nn.Module]
+) -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    cfg_path = repo_root / "configs" / config_name
+    assert cfg_path.exists()
+
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+
+    assert cfg["model"]["name"] == "segformer"
+    assert cfg["model"]["backbone"] == "nvidia/mit-b4"
+    assert cfg["model"]["dropout"] == 0.0
+    assert cfg["data"]["image_size"] == 256
+    assert cfg["data"]["batch_size"] == 4
+    assert cfg["data"]["seed"] == 42
+    assert cfg["training"]["epochs"] == 60
+    assert cfg["training"]["encoder_lr"] == 1.0e-4
+    assert cfg["training"]["decoder_lr"] == 1.0e-4
+    assert cfg["training"]["weight_decay"] == 0.0
+    assert cfg["training"]["early_stopping_patience"] == 10
+    assert cfg["training"]["loss"] == expected_loss
+
+    criterion = build_loss(
+        loss_name=cfg["training"]["loss"],
+        bce_weight=cfg["training"].get("bce_weight", 0.5),
+        dice_weight=cfg["training"].get("dice_weight", 0.5),
+        focal_alpha=cfg["training"].get("focal_alpha", 0.25),
+        focal_gamma=cfg["training"].get("focal_gamma", 2.0),
+    )
+    assert isinstance(criterion, expected_cls)
 
 
 @pytest.mark.parametrize(

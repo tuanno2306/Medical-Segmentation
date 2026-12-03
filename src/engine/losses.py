@@ -2,6 +2,7 @@
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 
 class DiceLoss(nn.Module):
@@ -38,12 +39,33 @@ class BCEDiceLoss(nn.Module):
         )
 
 
+class FocalLoss(nn.Module):
+    """Binary Focal Loss computed over raw logits."""
+
+    def __init__(self, alpha: float | None = 0.25, gamma: float = 2.0) -> None:
+        super().__init__()
+        self.alpha = alpha
+        self.gamma = gamma
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        bce = F.binary_cross_entropy_with_logits(logits, targets, reduction="none")
+        probs = torch.sigmoid(logits)
+        p_t = probs * targets + (1.0 - probs) * (1.0 - targets)
+        focal_factor = (1.0 - p_t).pow(self.gamma)
+        if self.alpha is not None:
+            alpha_t = self.alpha * targets + (1.0 - self.alpha) * (1.0 - targets)
+            focal_factor = alpha_t * focal_factor
+        return (focal_factor * bce).mean()
+
+
 def build_loss(
     loss_name: str,
     bce_weight: float = 0.5,
     dice_weight: float = 0.5,
+    focal_alpha: float | None = 0.25,
+    focal_gamma: float = 2.0,
 ) -> nn.Module:
-    """Instantiate segmentation loss by name ('bce', 'dice', or 'bce_dice')."""
+    """Instantiate segmentation loss by name ('bce', 'dice', 'bce_dice', or 'focal')."""
     name = loss_name.strip().lower()
     if name == "bce":
         return nn.BCEWithLogitsLoss()
@@ -51,4 +73,8 @@ def build_loss(
         return DiceLoss()
     if name == "bce_dice":
         return BCEDiceLoss(bce_weight=bce_weight, dice_weight=dice_weight)
-    raise ValueError(f"Unsupported loss '{loss_name}'. Choose from: bce, dice, bce_dice.")
+    if name == "focal":
+        return FocalLoss(alpha=focal_alpha, gamma=focal_gamma)
+    raise ValueError(
+        f"Unsupported loss '{loss_name}'. Choose from: bce, dice, bce_dice, focal."
+    )

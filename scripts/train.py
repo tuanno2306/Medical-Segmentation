@@ -105,6 +105,8 @@ def main() -> None:
         loss_name=train_cfg.get("loss", "bce"),
         bce_weight=train_cfg.get("bce_weight", 0.5),
         dice_weight=train_cfg.get("dice_weight", 0.5),
+        focal_alpha=train_cfg.get("focal_alpha", 0.25),
+        focal_gamma=train_cfg.get("focal_gamma", 2.0),
     )
 
     wandb_cfg = cfg["wandb"]
