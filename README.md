@@ -41,3 +41,7 @@ Per-model commands, historical checkpoint formats and experiment settings are do
 On the shared test split, the EfficientNet-B0 model scored 0.0791 higher in mean Dice and 0.1028 higher in mean IoU than the scratch baseline. [EfficientNet-B0 per-image scores](outputs/test-efficientnet-b0/metrics.json)
 
 An earlier exploratory scratch run used BCE + Tversky (equal loss weights, Tversky alpha 0.3 and beta 0.7). Its epoch-59 checkpoint reached mean Dice 0.8139 and mean IoU 0.7223. The historical directory `outputs/test-unet/` contains that run. [BCE + Tversky per-image scores](outputs/test-unet/metrics.json)
+
+## Tests
+
+From the repository root, run `python -m unittest discover -s tests -v`. The CPU suite checks the committed split manifests, dataset preprocessing, model output shapes, losses and metrics. It uses synthetic inputs and locally initialized model weights.
