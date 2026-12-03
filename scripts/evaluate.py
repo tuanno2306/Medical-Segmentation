@@ -50,6 +50,8 @@ def save_examples(dataset, predictions, scores, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--legacy-config", type=Path,
+                        help="Saved YAML config for a hiu checkpoint without embedded config")
     parser.add_argument("--data-dir", type=Path, default=Path("data/raw/Kvasir-SEG"))
     parser.add_argument("--split-file", type=Path, default=Path("data/splits/test.txt"))
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/test-unet"))
@@ -63,7 +65,18 @@ def main():
     if device.type == "cpu":
         torch.set_num_threads(args.cpu_threads)
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
-    config = checkpoint["config"]
+    if "config" in checkpoint:
+        if args.legacy_config is not None:
+            parser.error("This checkpoint already contains its config")
+        config = checkpoint["config"]
+    else:
+        if args.legacy_config is None:
+            parser.error("Checkpoint has no config. Supply --legacy-config with the original run YAML")
+        import yaml
+
+        config = yaml.safe_load(args.legacy_config.read_text(encoding="utf-8"))
+        if config.get("encoder") != "resnet50":
+            parser.error("Legacy checkpoint support currently covers ResNet50 only")
     size = config["image_size"]
     model = build_model(config, pretrained=False)
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -94,7 +107,6 @@ def main():
     summary = {
         "checkpoint": str(args.checkpoint),
         "checkpoint_epoch": checkpoint["epoch"],
-        "best_val_dice": checkpoint["best_val_dice"],
         "split": str(args.split_file),
         "image_size": size,
         "threshold": threshold,
@@ -102,6 +114,10 @@ def main():
         "mean_dice": sum(item["dice"] for item in scores) / len(scores),
         "mean_iou": sum(item["iou"] for item in scores) / len(scores),
     }
+    if "best_val_dice" in checkpoint:
+        summary["best_val_dice"] = checkpoint["best_val_dice"]
+    elif args.legacy_config is not None:
+        summary["checkpoint_val_dice"] = checkpoint["metrics"]["validation"]["dice"]
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "metrics.json").write_text(
         json.dumps({**summary, "per_image": scores}, indent=2) + "\n",

@@ -8,6 +8,10 @@ def build_model(config, *, pretrained=True):
     encoder = config.get("encoder", "scratch")
     if encoder == "scratch":
         return UNet(base_channels=config["base_channels"])
+    if encoder == "resnet50":
+        from .resnet50_unet import ResNet50UNet
+
+        return ResNet50UNet(pretrained=pretrained)
     if encoder == "efficientnet-b0":
         from .efficientnet_encoder import EfficientNetB0Encoder
         from .pretrained_unet import PretrainedUNet
