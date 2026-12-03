@@ -42,3 +42,14 @@ python -m scripts.evaluate --checkpoint path/to/best.pth --legacy-config configs
 ```
 
 Both commands use the shared test manifest and Pillow preprocessing. The historical evaluator resized images and masks with OpenCV, so its reported scores can differ.
+
+## TransUNet
+
+This run uses a ResNet50 encoder with ImageNet-1K V2 initialization, a six-layer Transformer bottleneck and a batch size of two. The original architecture and run settings come from commit `26f80b8` on branch `hiu`.
+
+```sh
+python -m scripts.train --config configs/transunet_bce.json --wandb
+python -m scripts.evaluate --checkpoint outputs/unet-transunet-bce-s42/best.pt --output-dir outputs/test-transunet
+```
+
+Use `--legacy-config configs/legacy/transunet_bce.yaml` when evaluating the original run's checkpoint with the shared evaluator.

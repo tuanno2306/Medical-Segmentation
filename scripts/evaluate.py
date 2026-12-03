@@ -75,8 +75,8 @@ def main():
         import yaml
 
         config = yaml.safe_load(args.legacy_config.read_text(encoding="utf-8"))
-        if config.get("encoder") != "resnet50":
-            parser.error("Legacy checkpoint support currently covers ResNet50 only")
+        if config.get("encoder") not in ("resnet50", "transunet"):
+            parser.error("Expected a legacy ResNet50 or TransUNet config")
     size = config["image_size"]
     model = build_model(config, pretrained=False)
     model.load_state_dict(checkpoint["model_state_dict"])

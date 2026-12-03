@@ -8,6 +8,11 @@ def build_model(config, *, pretrained=True):
     encoder = config.get("encoder", "scratch")
     if encoder == "scratch":
         return UNet(base_channels=config["base_channels"])
+    if encoder == "transunet":
+        from .transunet import TransUNet
+
+        options = ("embed_dim", "num_heads", "num_layers", "mlp_dim", "dropout")
+        return TransUNet(pretrained=pretrained, **{key: config[key] for key in options if key in config})
     if encoder == "resnet50":
         from .resnet50_unet import ResNet50UNet
 
