@@ -42,6 +42,22 @@ On the shared test split, the EfficientNet-B0 model scored 0.0791 higher in mean
 
 An earlier exploratory scratch run used BCE + Tversky (equal loss weights, Tversky alpha 0.3 and beta 0.7). Its epoch-59 checkpoint reached mean Dice 0.8139 and mean IoU 0.7223. The historical directory `outputs/test-unet/` contains that run. [BCE + Tversky per-image scores](outputs/test-unet/metrics.json)
 
+## Zero-shot SAM on validation images
+
+SAM ViT-B uses an inclusive bounding box derived from the annotated mask as its prompt. The optional cleaned prompt excludes isolated one-pixel foreground components using 8-neighbor connectivity. Scoring always uses the original annotation. This experiment measures segmentation given an annotated box. The automatic models above receive only the image.
+
+Install the optional dependencies and place the [SAM ViT-B weights](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth) in `outputs/checkpoints/`. From the repository root:
+
+```sh
+python -m pip install -r requirements-sam.txt
+python -m scripts.preview_sam_prompt --clean-box
+python -m scripts.evaluate_sam_sample --limit 3 --clean-box
+python -m scripts.evaluate_sam_sample
+python -m scripts.evaluate_sam_sample --clean-box
+```
+
+The last two commands evaluate all 100 images in `data/splits/val.txt`. Each run saves original-resolution masks and comparison panels, plus per-image and mean Dice and IoU scored at 256 x 256. The default output directory includes the prompt type, split and image count.
+
 ## Tests
 
 From the repository root, run `python -m unittest discover -s tests -v`. The CPU suite checks the committed split manifests, dataset preprocessing, model output shapes, losses and metrics. It uses synthetic inputs and locally initialized model weights.
