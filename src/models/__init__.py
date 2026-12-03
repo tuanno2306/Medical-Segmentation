@@ -6,6 +6,17 @@ from .unet import UNet
 def build_model(config, *, pretrained=True):
     """Build the segmentation model specified by a saved experiment."""
     encoder = config.get("encoder", "scratch")
+    if encoder in {f"segformer-b{i}" for i in range(6)}:
+        from .segformer import SegFormer
+
+        variant = encoder.split("-")[1]
+        return SegFormer(
+            backbone=f"nvidia/mit-{variant}",
+            pretrained=pretrained,
+            dropout=config.get("dropout", 0.0),
+            freeze_encoder=config.get("freeze_encoder", False),
+            saved_config=config.get("segformer_config"),
+        )
     if encoder == "scratch":
         return UNet(base_channels=config["base_channels"])
     if encoder == "transunet":

@@ -64,3 +64,14 @@ python -m scripts.evaluate --checkpoint outputs/unet-transunet-bce-s42/best.pt -
 ```
 
 Use `--legacy-config configs/legacy/transunet_bce.yaml` when evaluating the original run's checkpoint with the shared evaluator.
+
+## SegFormer B0 through B5
+
+Use `configs/comparison.json` and set `encoder` to `segformer-b0` through `segformer-b5`, or override the field on the command line. Each variant uses the matching NVIDIA MiT encoder, the shared BCE protocol and the committed split manifests. The first pretrained training run requires access to the Hugging Face weights or an existing local cache. New checkpoints include the resolved Hugging Face architecture so evaluation can rebuild the model offline.
+
+```sh
+python -m scripts.train --config configs/comparison.json --encoder segformer-b4 --wandb
+python -m scripts.evaluate --checkpoint outputs/segformer-b4-bce-s42/best.pt --output-dir outputs/test-segformer-b4
+```
+
+The original implementation comes from `tuan1` at `528f9ba`. Historical runs may use different splits, losses or early stopping.

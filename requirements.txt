@@ -7,3 +7,4 @@ scikit-learn
 jupyter
 torchvision
 PyYAML
+transformers==4.46.3

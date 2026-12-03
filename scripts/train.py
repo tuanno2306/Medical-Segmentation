@@ -42,7 +42,8 @@ def main():
     parser.set_defaults(**defaults)
     args = parser.parse_args()
     if args.run_name is None:
-        args.run_name = f"unet-{args.encoder}-{args.loss}-s{args.seed}"
+        model_name = args.encoder if args.encoder.startswith("segformer-") else f"unet-{args.encoder}"
+        args.run_name = f"{model_name}-{args.loss}-s{args.seed}"
     if args.output_dir is None:
         args.output_dir = Path("outputs") / args.run_name
     if args.epochs < 1 or args.batch_size < 1 or args.image_size < 16 or args.base_channels < 1 or args.workers < 0 or args.learning_rate <= 0:
@@ -56,7 +57,6 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     config = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
 
     datasets = {
         split: PolypDataset(args.data_dir, args.split_dir / f"{split}.txt", (args.image_size, args.image_size),
@@ -69,6 +69,9 @@ def main():
         for split, dataset in datasets.items()
     }
     model = build_model(config).to(device)
+    if args.encoder.startswith("segformer-"):
+        config["segformer_config"] = model.model.config.to_dict()
+    (args.output_dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
     loss_kwargs = {"alpha": args.alpha, "beta": args.beta, "bce_weight": args.bce_weight} if args.loss == "bce_tversky" else {}
     criterion = build_loss(args.loss, **loss_kwargs)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate, betas=tuple(args.adam_betas),
