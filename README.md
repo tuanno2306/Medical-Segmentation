@@ -18,7 +18,7 @@ python -m scripts.train --config configs/comparison.json --encoder scratch
 python -m scripts.evaluate --checkpoint outputs/unet-scratch-bce-s42/best.pt --output-dir outputs/test-scratch-bce-s42
 ```
 
-Use a separate evaluation directory for each run. The evaluator writes per-image scores to `metrics.json` and visualizes the five lowest- and five highest-Dice cases in `examples.png`.
+By default, evaluation writes beside the checkpoint under `evaluation/<checkpoint filename>/<split name>/`. Use `--output-dir` to select another directory. The evaluator writes per-image scores to `metrics.json` and visualizes the five lowest- and five highest-Dice cases in `examples.png`.
 
 ## Models
 
