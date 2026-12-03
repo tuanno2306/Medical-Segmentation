@@ -13,6 +13,15 @@ def build_model(config, *, pretrained=True):
 
         options = ("embed_dim", "num_heads", "num_layers", "mlp_dim", "dropout")
         return TransUNet(pretrained=pretrained, **{key: config[key] for key in options if key in config})
+    if encoder == "resnet34":
+        from .resnet34_unet import ResNet34UNet
+
+        return ResNet34UNet(
+            pretrained=pretrained,
+            freeze_encoder=config.get("freeze_encoder", False),
+            bilinear=config.get("bilinear", True),
+            dropout=config.get("dropout", 0.0),
+        )
     if encoder == "resnet50":
         from .resnet50_unet import ResNet50UNet
 

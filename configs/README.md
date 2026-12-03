@@ -9,7 +9,7 @@ Run commands from the repository root. The training script reads `configs/compar
 | `resnet50` | Hieu | ImageNet-1K encoder |
 | `efficientnet-b0` | Dung | ImageNet-1K encoder |
 
-Scratch, EfficientNet-B0 and ResNet50 are registered in `src.models.build_model`. ResNet50 uses torchvision IMAGENET1K_V2 and the original RGB input as its final decoder skip. Use the same five-stage U-Net decoder with widths 256, 128, 64, 32 and 16, 2x upsampling and encoder skip connections at matching resolutions. Initialize the decoder from scratch and fine-tune every layer from epoch one. Record the exact encoder weights used. EfficientNet-B2 is an optional additional run.
+All four CNN models are registered in `src.models.build_model`. ResNet34 uses four skip-connected decoder blocks followed by full-resolution refinement. ResNet50 uses torchvision IMAGENET1K_V2 and the original RGB input as its final decoder skip. Initialize the decoder from scratch and fine-tune every layer from epoch one. Record the exact encoder weights used. EfficientNet-B2 is an optional additional run.
 
 ## Training and scoring
 
@@ -27,6 +27,17 @@ python -m scripts.evaluate --checkpoint outputs/unet-scratch-bce-s42/best.pt --o
 ```
 
 For pretrained runs, use the corresponding encoder ID after its implementation is registered and give each evaluation its own output directory. Retrain the scratch model from initialization for the BCE comparison.
+
+## ResNet34 U-Net
+
+The architecture comes from branch `tuan1` (commit `528f9ba`). The shared comparison uses ImageNet-1K V1 weights, bilinear upsampling, zero dropout and full encoder fine-tuning.
+
+```sh
+python -m scripts.train --config configs/comparison.json --encoder resnet34 --wandb
+python -m scripts.evaluate --checkpoint outputs/unet-resnet34-bce-s42/best.pt --output-dir outputs/test-resnet34
+```
+
+These commands use the committed split manifests. The original branch generates splits at runtime and includes experiments with other dropout, learning rate and early stopping settings. Record the actual split used by each historical run before comparing its test scores.
 
 ## ResNet50 U-Net
 
