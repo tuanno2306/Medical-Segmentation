@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import yaml
 from torch.utils.data import DataLoader
 
 from src.datasets.polyp_dataset import PolypDataset
@@ -17,9 +18,19 @@ from src.models import build_model
 
 def main():
     config_parser = argparse.ArgumentParser(add_help=False)
-    config_parser.add_argument("--config", type=Path, default=Path("configs/comparison.json"))
+    config_parser.add_argument("--config", type=Path, default=Path("configs/comparison.yaml"))
     config_args, _ = config_parser.parse_known_args()
-    defaults = json.loads(config_args.config.read_text(encoding="utf-8"))
+    config_path = config_args.config
+    # Support notebook commands that still reference the two renamed presets.
+    presets = Path(__file__).resolve().parents[1] / "configs"
+    if not config_path.exists() and config_path.resolve() in (
+        presets / "comparison.json", presets / "transunet_bce.json"
+    ):
+        config_path = config_path.with_suffix(".yaml")
+    contents = config_path.read_text(encoding="utf-8")
+    defaults = json.loads(contents) if config_path.suffix.lower() == ".json" else yaml.safe_load(contents)
+    if not isinstance(defaults, dict):
+        config_parser.error("The training config must contain a mapping of options")
     parser = argparse.ArgumentParser(description="Train U-Net on Kvasir-SEG", parents=[config_parser])
     parser.add_argument("--data-dir", type=Path)
     parser.add_argument("--split-dir", type=Path)
@@ -41,6 +52,7 @@ def main():
     parser.add_argument("--run-name", default=None)
     parser.set_defaults(**defaults)
     args = parser.parse_args()
+    args.config = config_path
     if args.run_name is None:
         model_name = args.encoder if args.encoder.startswith("segformer-") else f"unet-{args.encoder}"
         args.run_name = f"{model_name}-{args.loss}-s{args.seed}"
@@ -71,7 +83,7 @@ def main():
     model = build_model(config).to(device)
     if args.encoder.startswith("segformer-"):
         config["segformer_config"] = model.model.config.to_dict()
-    (args.output_dir / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
+    (args.output_dir / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     loss_kwargs = {"alpha": args.alpha, "beta": args.beta, "bce_weight": args.bce_weight} if args.loss == "bce_tversky" else {}
     criterion = build_loss(args.loss, **loss_kwargs)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate, betas=tuple(args.adam_betas),

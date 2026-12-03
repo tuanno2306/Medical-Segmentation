@@ -1,8 +1,8 @@
-import json
 import unittest
 from pathlib import Path
 
 import torch
+import yaml
 
 from src.models import build_model
 
@@ -11,8 +11,8 @@ class ModelTest(unittest.TestCase):
     @torch.inference_mode()
     def test_all_experiment_models_return_full_resolution_logits(self):
         configs = Path(__file__).resolve().parents[1] / "configs"
-        shared = json.loads((configs / "comparison.json").read_text())
-        transunet = json.loads((configs / "transunet_bce.json").read_text())
+        shared = yaml.safe_load((configs / "comparison.yaml").read_text())
+        transunet = yaml.safe_load((configs / "transunet_bce.yaml").read_text())
         encoders = ["scratch", "efficientnet-b0", "resnet34", "resnet50", "transunet"]
         encoders.extend(f"segformer-b{i}" for i in range(6))
         image = torch.zeros(1, 3, 64, 96)

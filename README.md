@@ -14,7 +14,7 @@ Run these commands from the repository root. The baseline uses Adam, a learning 
 
 ```sh
 python -m pip install -r requirements.txt
-python -m scripts.train --config configs/comparison.json --encoder scratch
+python -m scripts.train --config configs/comparison.yaml --encoder scratch
 python -m scripts.evaluate --checkpoint outputs/unet-scratch-bce-s42/best.pt --output-dir outputs/test-scratch-bce-s42
 ```
 
@@ -24,10 +24,10 @@ By default, evaluation writes beside the checkpoint under `evaluation/<checkpoin
 
 | Architecture | Encoder ID | Training configuration |
 | --- | --- | --- |
-| U-Net from scratch | `scratch` | `configs/comparison.json` |
-| U-Net with pretrained encoder | `resnet34`, `resnet50`, `efficientnet-b0` | `configs/comparison.json` |
-| TransUNet with a ResNet50 encoder | `transunet` | `configs/transunet_bce.json` (batch size 2) |
-| SegFormer | `segformer-b0` through `segformer-b5` | `configs/comparison.json` |
+| U-Net from scratch | `scratch` | `configs/comparison.yaml` |
+| U-Net with pretrained encoder | `resnet34`, `resnet50`, `efficientnet-b0` | `configs/comparison.yaml` |
+| TransUNet with a ResNet50 encoder | `transunet` | `configs/transunet_bce.yaml` (batch size 2) |
+| SegFormer | `segformer-b0` through `segformer-b5` | `configs/comparison.yaml` |
 
 Per-model commands, historical checkpoint formats and experiment settings are documented in the [comparison protocol](configs/README.md).
 
