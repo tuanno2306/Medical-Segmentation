@@ -29,7 +29,11 @@ class Trainer:
         checkpoint_dir: str | Path = "outputs/checkpoints",
         log_image_every_n_epochs: int = 5,
         early_stopping_patience: int | None = None,
+        grad_accum_steps: int = 1,
+        use_amp: bool = False,
     ) -> None:
+        if grad_accum_steps < 1:
+            raise ValueError(f"grad_accum_steps must be >= 1, got {grad_accum_steps}")
         self.model = model
         self.optimizer = optimizer
         self.criterion = criterion
@@ -39,6 +43,9 @@ class Trainer:
         self.checkpoint_dir = Path(checkpoint_dir)
         self.log_image_every_n_epochs = log_image_every_n_epochs
         self.early_stopping_patience = early_stopping_patience
+        self.grad_accum_steps = grad_accum_steps
+        self.use_amp = bool(use_amp and device.type == "cuda")
+        self.scaler = torch.amp.GradScaler("cuda", enabled=self.use_amp)
         self.evaluator = Evaluator(model=model, criterion=criterion, device=device)
 
     def _train_one_epoch(self, train_loader: DataLoader) -> dict[str, float]:
@@ -47,22 +54,31 @@ class Trainer:
         total_samples = 0
         tp = fp = fn = tn = 0.0
 
-        for images, masks in train_loader:
+        self.optimizer.zero_grad()
+        num_batches = len(train_loader)
+
+        for batch_idx, (images, masks) in enumerate(train_loader, start=1):
             images = images.to(self.device)
             masks = masks.to(self.device)
 
-            self.optimizer.zero_grad()
-            logits = self.model(images)
-            loss = self.criterion(logits, masks)
-            loss.backward()
-            self.optimizer.step()
+            with torch.amp.autocast("cuda", enabled=self.use_amp):
+                logits = self.model(images)
+                loss = self.criterion(logits, masks)
+                scaled_loss = loss / self.grad_accum_steps
+
+            self.scaler.scale(scaled_loss).backward()
+
+            if batch_idx % self.grad_accum_steps == 0 or batch_idx == num_batches:
+                self.scaler.step(self.optimizer)
+                self.scaler.update()
+                self.optimizer.zero_grad()
 
             batch_size = images.shape[0]
             total_loss += float(loss.item()) * batch_size
             total_samples += batch_size
 
             with torch.no_grad():
-                b_tp, b_fp, b_fn, b_tn = compute_confusion_counts(logits, masks)
+                b_tp, b_fp, b_fn, b_tn = compute_confusion_counts(logits.float(), masks)
                 tp += b_tp
                 fp += b_fp
                 fn += b_fn
@@ -112,7 +128,13 @@ class Trainer:
                 )
                 if self.logger is not None:
                     self.logger.log_best_val(
-                        {"dice": best_val_dice, "loss": val_metrics["loss"]},
+                        {
+                            "dice": best_val_dice,
+                            "iou": val_metrics["iou"],
+                            "precision": val_metrics["precision"],
+                            "recall": val_metrics["recall"],
+                            "loss": val_metrics["loss"],
+                        },
                         step=epoch,
                     )
             else:

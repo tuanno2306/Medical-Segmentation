@@ -1,7 +1,8 @@
-"""Training entrypoint for ResNet34-UNet with Weights & Biases logging."""
+"""Training entrypoint for medical image segmentation models with W&B logging."""
 
 import argparse
 from pathlib import Path
+from typing import Any
 
 import torch
 import yaml
@@ -20,19 +21,191 @@ from src.utils.logger import WandbLogger
 from src.utils.seed import set_seed
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Train ResNet34-UNet with W&B logging")
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Train segmentation models with YAML configs and CLI overrides"
+    )
     parser.add_argument(
         "--config",
         type=str,
-        default="configs/resnet34_unet.yaml",
+        default="configs/segformer_b4_bce.yaml",
         help="Path to YAML configuration file",
     )
-    parser.add_argument("--epochs", type=int, default=None, help="Override epochs")
-    parser.add_argument("--batch-size", type=int, default=None, help="Override batch size")
-    parser.add_argument("--run-name", type=str, default=None, help="Override W&B run name")
-    parser.add_argument("--no-wandb", action="store_true", help="Disable W&B logging")
-    return parser.parse_args()
+
+    # Model overrides
+    parser.add_argument("--backbone", type=str, default=None, help="Override model backbone (e.g. nvidia/mit-b4)")
+    parser.add_argument("--dropout", type=float, default=None, help="Override model dropout")
+
+    # Data overrides
+    parser.add_argument("--batch-size", "--batch_size", dest="batch_size", type=int, default=None, help="Override batch size")
+    parser.add_argument("--image-size", "--image_size", dest="image_size", type=int, default=None, help="Override input image size")
+    parser.add_argument("--num-workers", "--num_workers", dest="num_workers", type=int, default=None, help="Override DataLoader num_workers")
+    parser.add_argument("--seed", type=int, default=None, help="Override training random seed")
+    parser.add_argument("--split-seed", "--split_seed", dest="split_seed", type=int, default=None, help="Override train/val/test split seed")
+
+    # Training overrides
+    parser.add_argument("--epochs", type=int, default=None, help="Override number of training epochs")
+    parser.add_argument("--encoder-lr", "--encoder_lr", dest="encoder_lr", type=float, default=None, help="Override encoder learning rate")
+    parser.add_argument("--decoder-lr", "--decoder_lr", dest="decoder_lr", type=float, default=None, help="Override decoder learning rate")
+    parser.add_argument("--weight-decay", "--weight_decay", dest="weight_decay", type=float, default=None, help="Override AdamW weight decay")
+    parser.add_argument("--loss", type=str, default=None, help="Override loss function (bce, dice, bce_dice, focal)")
+    parser.add_argument(
+        "--scheduler",
+        type=str,
+        choices=["cosine", "cosine_warmup", "poly"],
+        default=None,
+        help="Override LR scheduler (cosine, cosine_warmup, poly)",
+    )
+    parser.add_argument("--warmup-epochs", "--warmup_epochs", dest="warmup_epochs", type=int, default=None, help="Override linear warmup epochs")
+    parser.add_argument("--poly-power", "--poly_power", dest="poly_power", type=float, default=None, help="Override polynomial decay power")
+    parser.add_argument(
+        "--early-stopping-patience",
+        "--early_stopping_patience",
+        "--patience",
+        dest="early_stopping_patience",
+        type=int,
+        default=None,
+        help="Override early stopping patience (0 to disable)",
+    )
+    parser.add_argument("--grad-accum-steps", "--grad_accum_steps", dest="grad_accum_steps", type=int, default=None, help="Override gradient accumulation steps")
+    parser.add_argument("--amp", action="store_true", help="Enable CUDA automatic mixed precision (fp16)")
+    parser.add_argument("--checkpoint-dir", "--checkpoint_dir", dest="checkpoint_dir", type=str, default=None, help="Override checkpoint directory")
+
+    # W&B overrides
+    parser.add_argument("--run-name", "--run_name", dest="run_name", type=str, default=None, help="Override W&B run name")
+    parser.add_argument("--tags", nargs="+", default=None, help="Extra W&B tags to append to config tags")
+    parser.add_argument("--log-images", "--log_images", dest="log_images", action="store_true", help="Enable W&B prediction overlay logging")
+    parser.add_argument("--no-wandb", "--no_wandb", dest="no_wandb", action="store_true", help="Disable W&B logging")
+    return parser.parse_args(argv)
+
+
+def apply_cli_overrides(cfg: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    """Apply non-None CLI overrides onto loaded YAML config in place."""
+    # Model
+    if args.backbone is not None:
+        cfg["model"]["backbone"] = args.backbone
+    if args.dropout is not None:
+        cfg["model"]["dropout"] = args.dropout
+
+    # Data
+    if args.batch_size is not None:
+        cfg["data"]["batch_size"] = args.batch_size
+    if args.image_size is not None:
+        cfg["data"]["image_size"] = args.image_size
+    if args.num_workers is not None:
+        cfg["data"]["num_workers"] = args.num_workers
+    if args.split_seed is not None:
+        cfg["data"]["split_seed"] = args.split_seed
+    elif "split_seed" not in cfg["data"]:
+        cfg["data"]["split_seed"] = cfg["data"]["seed"]
+    if args.seed is not None:
+        cfg["data"]["seed"] = args.seed
+
+    # Training
+    if args.epochs is not None:
+        cfg["training"]["epochs"] = args.epochs
+    if args.encoder_lr is not None:
+        cfg["training"]["encoder_lr"] = args.encoder_lr
+    if args.decoder_lr is not None:
+        cfg["training"]["decoder_lr"] = args.decoder_lr
+    if args.weight_decay is not None:
+        cfg["training"]["weight_decay"] = args.weight_decay
+    if args.loss is not None:
+        cfg["training"]["loss"] = args.loss
+    if args.scheduler is not None:
+        cfg["training"]["scheduler"] = args.scheduler
+    if args.warmup_epochs is not None:
+        cfg["training"]["warmup_epochs"] = args.warmup_epochs
+    if args.poly_power is not None:
+        cfg["training"]["poly_power"] = args.poly_power
+    if args.early_stopping_patience is not None:
+        cfg["training"]["early_stopping_patience"] = args.early_stopping_patience
+    if args.grad_accum_steps is not None:
+        cfg["training"]["grad_accum_steps"] = args.grad_accum_steps
+    if args.amp:
+        cfg["training"]["use_amp"] = True
+    if args.checkpoint_dir is not None:
+        cfg["training"]["checkpoint_dir"] = args.checkpoint_dir
+    elif args.run_name is not None:
+        base_parent = Path(cfg["training"]["checkpoint_dir"]).parent
+        cfg["training"]["checkpoint_dir"] = str(base_parent / args.run_name)
+
+    # W&B
+    if args.run_name is not None:
+        cfg["wandb"]["run_name"] = args.run_name
+    if args.tags is not None:
+        existing_tags = list(cfg["wandb"].get("tags", []))
+        cfg["wandb"]["tags"] = list(dict.fromkeys([*existing_tags, *args.tags]))
+    if args.log_images:
+        cfg["wandb"]["log_images"] = True
+        if cfg["wandb"].get("log_image_every_n_epochs", 0) <= 0:
+            cfg["wandb"]["log_image_every_n_epochs"] = 5
+    if args.no_wandb:
+        cfg["wandb"]["enabled"] = False
+
+    return cfg
+
+
+def build_scheduler(
+    optimizer: torch.optim.Optimizer,
+    train_cfg: dict[str, Any],
+) -> torch.optim.lr_scheduler.LRScheduler:
+    """Build learning rate scheduler ('cosine', 'cosine_warmup', or 'poly')."""
+    epochs = max(int(train_cfg["epochs"]), 1)
+    sched_name = str(train_cfg.get("scheduler", "cosine")).strip().lower()
+    warmup_epochs = int(train_cfg.get("warmup_epochs", 0) or 0)
+    poly_power = float(train_cfg.get("poly_power", 0.9))
+
+    if sched_name == "cosine":
+        return torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+
+    if sched_name == "cosine_warmup":
+        if warmup_epochs <= 0:
+            warmup_epochs = 5
+        effective_warmup = min(warmup_epochs, max(epochs - 1, 0))
+        if effective_warmup == 0:
+            return torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+        warmup = torch.optim.lr_scheduler.LinearLR(
+            optimizer,
+            start_factor=0.1,
+            end_factor=1.0,
+            total_iters=effective_warmup,
+        )
+        cosine = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=max(epochs - effective_warmup, 1)
+        )
+        return torch.optim.lr_scheduler.SequentialLR(
+            optimizer,
+            schedulers=[warmup, cosine],
+            milestones=[effective_warmup],
+        )
+
+    if sched_name == "poly":
+        effective_warmup = min(max(warmup_epochs, 0), max(epochs - 1, 0))
+        if effective_warmup == 0:
+            return torch.optim.lr_scheduler.PolynomialLR(
+                optimizer, total_iters=epochs, power=poly_power
+            )
+        warmup = torch.optim.lr_scheduler.LinearLR(
+            optimizer,
+            start_factor=0.1,
+            end_factor=1.0,
+            total_iters=effective_warmup,
+        )
+        poly = torch.optim.lr_scheduler.PolynomialLR(
+            optimizer,
+            total_iters=max(epochs - effective_warmup, 1),
+            power=poly_power,
+        )
+        return torch.optim.lr_scheduler.SequentialLR(
+            optimizer,
+            schedulers=[warmup, poly],
+            milestones=[effective_warmup],
+        )
+
+    raise ValueError(
+        f"Unsupported scheduler '{sched_name}'. Choose from: cosine, cosine_warmup, poly."
+    )
 
 
 def main() -> None:
@@ -42,14 +215,7 @@ def main() -> None:
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
-    if args.epochs is not None:
-        cfg["training"]["epochs"] = args.epochs
-    if args.batch_size is not None:
-        cfg["data"]["batch_size"] = args.batch_size
-    if args.run_name is not None:
-        cfg["wandb"]["run_name"] = args.run_name
-    if args.no_wandb:
-        cfg["wandb"]["enabled"] = False
+    cfg = apply_cli_overrides(cfg, args)
 
     set_seed(cfg["data"]["seed"])
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -60,7 +226,7 @@ def main() -> None:
         train_ratio=cfg["data"]["train_ratio"],
         val_ratio=cfg["data"]["val_ratio"],
         test_ratio=cfg["data"]["test_ratio"],
-        seed=cfg["data"]["seed"],
+        seed=cfg["data"]["split_seed"],
     )
 
     image_size = cfg["data"]["image_size"]
@@ -98,9 +264,7 @@ def main() -> None:
     optimizer = torch.optim.AdamW(
         param_groups, weight_decay=train_cfg["weight_decay"]
     )
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer, T_max=train_cfg["epochs"]
-    )
+    scheduler = build_scheduler(optimizer, train_cfg)
     criterion = build_loss(
         loss_name=train_cfg.get("loss", "bce"),
         bce_weight=train_cfg.get("bce_weight", 0.5),
@@ -134,6 +298,8 @@ def main() -> None:
                 else 0
             ),
             early_stopping_patience=train_cfg.get("early_stopping_patience"),
+            grad_accum_steps=int(train_cfg.get("grad_accum_steps", 1)),
+            use_amp=bool(train_cfg.get("use_amp", False)),
         )
         best_ckpt_path = trainer.fit(
             train_loader=train_loader,
