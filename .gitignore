@@ -41,6 +41,7 @@ htmlcov/
 *.pt
 *.pth
 *.ckpt
+*.zip
 *.onnx
 *.safetensors
 *.h5
@@ -58,6 +59,7 @@ data/processed/*
 
 data/splits/*
 !data/splits/.gitkeep
+!data/splits/*.txt
 
 outputs/checkpoints/*
 !outputs/checkpoints/.gitkeep

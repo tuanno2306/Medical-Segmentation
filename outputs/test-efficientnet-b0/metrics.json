@@ -1,0 +1,513 @@
+{
+  "checkpoint": "outputs\\checkpoints\\best_pretrained.zip",
+  "checkpoint_epoch": 44,
+  "best_val_dice": 0.876251540184021,
+  "split": "data\\splits\\test.txt",
+  "image_size": 256,
+  "threshold": 0.5,
+  "count": 100,
+  "mean_dice": 0.8912925092875957,
+  "mean_iou": 0.8263670751452445,
+  "per_image": [
+    {
+      "filename": "cju16d65tzw9d0799ouslsw25.jpg",
+      "dice": 0.9448989033699036,
+      "iou": 0.895552933216095
+    },
+    {
+      "filename": "cju17otoe119u0799nqcbl8n1.jpg",
+      "dice": 0.9789561033248901,
+      "iou": 0.9587796330451965
+    },
+    {
+      "filename": "cju1819curo000988pd5xcqme.jpg",
+      "dice": 0.9515476822853088,
+      "iou": 0.9075736403465271
+    },
+    {
+      "filename": "cju1ats0y372e08011yazcsxm.jpg",
+      "dice": 0.8995159864425659,
+      "iou": 0.8173821568489075
+    },
+    {
+      "filename": "cju1b0y2e396p08558ois175d.jpg",
+      "dice": 0.8316105604171753,
+      "iou": 0.711758017539978
+    },
+    {
+      "filename": "cju1brhsj3rls0855a1vgdlen.jpg",
+      "dice": 0.7446777820587158,
+      "iou": 0.5932164788246155
+    },
+    {
+      "filename": "cju1c4fcu40hl07992b8gj0c8.jpg",
+      "dice": 0.95698481798172,
+      "iou": 0.9175176620483398
+    },
+    {
+      "filename": "cju1cnnziug1l0835yh4ropyg.jpg",
+      "dice": 0.8604825139045715,
+      "iou": 0.755128800868988
+    },
+    {
+      "filename": "cju1csmlc4ht10799b8ymmghg.jpg",
+      "dice": 0.9437891244888306,
+      "iou": 0.8935612440109253
+    },
+    {
+      "filename": "cju1d31sp4d4k0878r3fr02ul.jpg",
+      "dice": 0.9695053696632385,
+      "iou": 0.9408155679702759
+    },
+    {
+      "filename": "cju1dq3x1vgx109889c7wyirg.jpg",
+      "dice": 0.9618014693260193,
+      "iou": 0.9264138340950012
+    },
+    {
+      "filename": "cju1efbr0rqxz09931z0lf4vf.jpg",
+      "dice": 0.8989757895469666,
+      "iou": 0.8164904713630676
+    },
+    {
+      "filename": "cju1expq45zst0855rjqwwj4m.jpg",
+      "dice": 0.9750747084617615,
+      "iou": 0.9513617753982544
+    },
+    {
+      "filename": "cju1f8w0t65en0799m9oacq0q.jpg",
+      "dice": 0.9220707416534424,
+      "iou": 0.8554093837738037
+    },
+    {
+      "filename": "cju1fuoa4wmc50835qfd11sp9.jpg",
+      "dice": 0.972657322883606,
+      "iou": 0.9467701315879822
+    },
+    {
+      "filename": "cju1haab178i70799tk9z8y8x.jpg",
+      "dice": 0.9765047430992126,
+      "iou": 0.9540881514549255
+    },
+    {
+      "filename": "cju2hugv9vget0799hhk7ksvg.jpg",
+      "dice": 0.8505175709724426,
+      "iou": 0.7399135231971741
+    },
+    {
+      "filename": "cju2i03ptvkiu0799xbbd4det.jpg",
+      "dice": 0.9718036651611328,
+      "iou": 0.9451537728309631
+    },
+    {
+      "filename": "cju2r91dg2k090801bh0xzbxk.jpg",
+      "dice": 0.9508748054504395,
+      "iou": 0.9063501954078674
+    },
+    {
+      "filename": "cju2rpa30t07b0835im0erql0.jpg",
+      "dice": 0.9729689359664917,
+      "iou": 0.9473607540130615
+    },
+    {
+      "filename": "cju2rxm8rpbaf0993o3qr2oph.jpg",
+      "dice": 0.9307065010070801,
+      "iou": 0.8703938722610474
+    },
+    {
+      "filename": "cju2s16zp317h0799gr67jqc2.jpg",
+      "dice": 0.9761132001876831,
+      "iou": 0.9533409476280212
+    },
+    {
+      "filename": "cju2s9g11pnra0993gn4eh793.jpg",
+      "dice": 0.8793220520019531,
+      "iou": 0.7846340537071228
+    },
+    {
+      "filename": "cju2sggy13na70855tbeoqgha.jpg",
+      "dice": 0.8738594055175781,
+      "iou": 0.7759771943092346
+    },
+    {
+      "filename": "cju2tvrvm53ws0801a0jfjdxg.jpg",
+      "dice": 0.9525954127311707,
+      "iou": 0.9094818234443665
+    },
+    {
+      "filename": "cju2urqpwvxw70835rvndvtsi.jpg",
+      "dice": 0.9629453420639038,
+      "iou": 0.9285386800765991
+    },
+    {
+      "filename": "cju2xd75m82720801q4s4ik3n.jpg",
+      "dice": 0.9855907559394836,
+      "iou": 0.9715909361839294
+    },
+    {
+      "filename": "cju2xyd9vyi7m098831qcucse.jpg",
+      "dice": 0.9781433939933777,
+      "iou": 0.9572217464447021
+    },
+    {
+      "filename": "cju2yljr0yzhw0988ecf271ly.jpg",
+      "dice": 0.8564816117286682,
+      "iou": 0.7489880919456482
+    },
+    {
+      "filename": "cju2ysg748ru80878sp6j0gm0.jpg",
+      "dice": 0.9508893489837646,
+      "iou": 0.9063766002655029
+    },
+    {
+      "filename": "cju2yyhsp933j0855hp32e012.jpg",
+      "dice": 0.9797261357307434,
+      "iou": 0.9602580070495605
+    },
+    {
+      "filename": "cju2z1nxlzaj40835wj81s1iy.jpg",
+      "dice": 0.8966009020805359,
+      "iou": 0.8125808238983154
+    },
+    {
+      "filename": "cju2zgbj9zmrw0835nnlzxj4c.jpg",
+      "dice": 0.9296126365661621,
+      "iou": 0.8684824705123901
+    },
+    {
+      "filename": "cju2zo0fwzv580988qlijd2xa.jpg",
+      "dice": 0.794471025466919,
+      "iou": 0.6590227484703064
+    },
+    {
+      "filename": "cju2zpw4q9vzr0801p0lysjdl.jpg",
+      "dice": 0.9422022700309753,
+      "iou": 0.8907206654548645
+    },
+    {
+      "filename": "cju30ajhw09sx0988qyahx9s8.jpg",
+      "dice": 0.7242001891136169,
+      "iou": 0.5676440596580505
+    },
+    {
+      "filename": "cju30ftgja7170855xl9bkdm0.jpg",
+      "dice": 0.9544140696525574,
+      "iou": 0.9128031134605408
+    },
+    {
+      "filename": "cju30ia8da2bq0799klnehml2.jpg",
+      "dice": 0.7015276551246643,
+      "iou": 0.5402715802192688
+    },
+    {
+      "filename": "cju30ov1oah920801mi8thuyg.jpg",
+      "dice": 0.7331982851028442,
+      "iou": 0.5787790417671204
+    },
+    {
+      "filename": "cju30qbm1ad3x0855znuhpz9u.jpg",
+      "dice": 0.9781969785690308,
+      "iou": 0.9573243856430054
+    },
+    {
+      "filename": "cju32zhbnc1oy0801iyv1ix6p.jpg",
+      "dice": 0.6556423306465149,
+      "iou": 0.48769932985305786
+    },
+    {
+      "filename": "cju3381d8bz3h07991xtl7ra0.jpg",
+      "dice": 0.9298450946807861,
+      "iou": 0.868888258934021
+    },
+    {
+      "filename": "cju33mirdc8mj0799k33wzoes.jpg",
+      "dice": 0.960342526435852,
+      "iou": 0.9237104654312134
+    },
+    {
+      "filename": "cju33za6l2qy70988jhrlp2ev.jpg",
+      "dice": 0.6656222939491272,
+      "iou": 0.4988259971141815
+    },
+    {
+      "filename": "cju34eqjpcpm508788b3lhp97.jpg",
+      "dice": 0.98569256067276,
+      "iou": 0.9717887043952942
+    },
+    {
+      "filename": "cju34repocy5208780gswillm.jpg",
+      "dice": 0.9740970730781555,
+      "iou": 0.9495022296905518
+    },
+    {
+      "filename": "cju3518w2d838079939fqztbc.jpg",
+      "dice": 0.9609876275062561,
+      "iou": 0.9249049425125122
+    },
+    {
+      "filename": "cju358pwtdby20878cg7nm0np.jpg",
+      "dice": 0.9677641987800598,
+      "iou": 0.9375417232513428
+    },
+    {
+      "filename": "cju3v0fl3gwce0755qkjhzmd4.jpg",
+      "dice": 0.9519063234329224,
+      "iou": 0.9082263708114624
+    },
+    {
+      "filename": "cju3y21quj0ir0818kgjagr15.jpg",
+      "dice": 0.6638978719711304,
+      "iou": 0.4968915581703186
+    },
+    {
+      "filename": "cju3ya7goj6at0818v2l5ay7f.jpg",
+      "dice": 0.6718165874481201,
+      "iou": 0.5058161616325378
+    },
+    {
+      "filename": "cju40taxlkrho0987smigg0x0.jpg",
+      "dice": 0.9640806913375854,
+      "iou": 0.9306522607803345
+    },
+    {
+      "filename": "cju43mkj9m8wb0871qiadahub.jpg",
+      "dice": 0.9530180096626282,
+      "iou": 0.910252571105957
+    },
+    {
+      "filename": "cju5bbtwsa8cl0987wgfsqpao.jpg",
+      "dice": 0.9409694671630859,
+      "iou": 0.8885196447372437
+    },
+    {
+      "filename": "cju5fu081d8gc0818l3yylujk.jpg",
+      "dice": 0.9503030180931091,
+      "iou": 0.9053117632865906
+    },
+    {
+      "filename": "cju5hqz50e7o90850e0prlpa0.jpg",
+      "dice": 0.8184140920639038,
+      "iou": 0.6926403641700745
+    },
+    {
+      "filename": "cju5i39mreass0817au8p22zy.jpg",
+      "dice": 0.7338393926620483,
+      "iou": 0.5795784592628479
+    },
+    {
+      "filename": "cju5nxkujgscq0817l9gss626.jpg",
+      "dice": 0.7988694310188293,
+      "iou": 0.6650978922843933
+    },
+    {
+      "filename": "cju5vwbr4lhqn0987a1pji0ux.jpg",
+      "dice": 0.8363636136054993,
+      "iou": 0.71875
+    },
+    {
+      "filename": "cju5wi6bqlxy90755bu227nvb.jpg",
+      "dice": 0.9753277897834778,
+      "iou": 0.9518437385559082
+    },
+    {
+      "filename": "cju5yjq1pmlgc0801z0t24bly.jpg",
+      "dice": 0.8993672132492065,
+      "iou": 0.8171364665031433
+    },
+    {
+      "filename": "cju6v4szov55u0871qmqz3v8n.jpg",
+      "dice": 0.9592850804328918,
+      "iou": 0.9217559099197388
+    },
+    {
+      "filename": "cju6vvb8svhed0801jjcquh5e.jpg",
+      "dice": 0.0,
+      "iou": 0.0
+    },
+    {
+      "filename": "cju6vvxsev9y30987kespucdg.jpg",
+      "dice": 0.9793117642402649,
+      "iou": 0.9594621658325195
+    },
+    {
+      "filename": "cju6wuojavt740818b5qcv3iw.jpg",
+      "dice": 0.9758603572845459,
+      "iou": 0.9528587460517883
+    },
+    {
+      "filename": "cju6xifswvwbo0987nibtdr50.jpg",
+      "dice": 0.9245308637619019,
+      "iou": 0.8596535325050354
+    },
+    {
+      "filename": "cju6ywm40wdbo0987pbftsvtg.jpg",
+      "dice": 0.9713125228881836,
+      "iou": 0.9442251324653625
+    },
+    {
+      "filename": "cju76lsehyia10987u54vn8rb.jpg",
+      "dice": 0.9694143533706665,
+      "iou": 0.9406441450119019
+    },
+    {
+      "filename": "cju7787c5yy3l080159mwqsnj.jpg",
+      "dice": 0.9222620129585266,
+      "iou": 0.8557385802268982
+    },
+    {
+      "filename": "cju77t0razbvm080106o56289.jpg",
+      "dice": 0.9611626267433167,
+      "iou": 0.9252291917800903
+    },
+    {
+      "filename": "cju7aez2x1jtj0871ztezs3oi.jpg",
+      "dice": 0.8116505146026611,
+      "iou": 0.6830065250396729
+    },
+    {
+      "filename": "cju7ajnbo1gvm098749rdouk0.jpg",
+      "dice": 0.9259112477302551,
+      "iou": 0.862043559551239
+    },
+    {
+      "filename": "cju7bd1qu1mx409877xjxibox.jpg",
+      "dice": 0.9708011150360107,
+      "iou": 0.9432590007781982
+    },
+    {
+      "filename": "cju7bfx651qr80801cs7epotb.jpg",
+      "dice": 0.9785013794898987,
+      "iou": 0.9579076170921326
+    },
+    {
+      "filename": "cju7dda8w2br20818zhsuz8s7.jpg",
+      "dice": 0.9831043481826782,
+      "iou": 0.9667701721191406
+    },
+    {
+      "filename": "cju7ddtz729960801uazp1knc.jpg",
+      "dice": 0.9532413482666016,
+      "iou": 0.9106600880622864
+    },
+    {
+      "filename": "cju7dn24o296i09871qfxb8s2.jpg",
+      "dice": 0.9599197506904602,
+      "iou": 0.922928512096405
+    },
+    {
+      "filename": "cju7dz5yy2i7z0801ausi7rna.jpg",
+      "dice": 0.954692542552948,
+      "iou": 0.9133126735687256
+    },
+    {
+      "filename": "cju7ecl9i2i060987xawjp4l0.jpg",
+      "dice": 0.8700445294380188,
+      "iou": 0.7699812650680542
+    },
+    {
+      "filename": "cju7ehljc2or70871261br8ai.jpg",
+      "dice": 0.7879494428634644,
+      "iou": 0.6500961780548096
+    },
+    {
+      "filename": "cju83yddek68q0850d2x7zfkm.jpg",
+      "dice": 0.9118958711624146,
+      "iou": 0.8380593657493591
+    },
+    {
+      "filename": "cju847pxykriq0755268ktrk2.jpg",
+      "dice": 0.6063803434371948,
+      "iou": 0.43511179089546204
+    },
+    {
+      "filename": "cju849c23kgnk0817cgv2hw1e.jpg",
+      "dice": 0.9574803113937378,
+      "iou": 0.9184290170669556
+    },
+    {
+      "filename": "cju84ih17kp5l09876bkooocl.jpg",
+      "dice": 0.9740808606147766,
+      "iou": 0.9494713544845581
+    },
+    {
+      "filename": "cju885ikhnmkn09878s2lqtuh.jpg",
+      "dice": 0.9614313840866089,
+      "iou": 0.9257274270057678
+    },
+    {
+      "filename": "cju886ryxnsl50801r93jai7q.jpg",
+      "dice": 0.9651937484741211,
+      "iou": 0.9327288866043091
+    },
+    {
+      "filename": "cju887ftknop008177nnjt46y.jpg",
+      "dice": 0.9576809406280518,
+      "iou": 0.9187982082366943
+    },
+    {
+      "filename": "cju88oh0po9gq0801nge4tgr1.jpg",
+      "dice": 0.9751999974250793,
+      "iou": 0.9516003131866455
+    },
+    {
+      "filename": "cju88v2f9oi8w0871hx9auh01.jpg",
+      "dice": 0.9329666495323181,
+      "iou": 0.874355673789978
+    },
+    {
+      "filename": "cju89y9h0puti0818i5yw29e6.jpg",
+      "dice": 0.9619187712669373,
+      "iou": 0.926631510257721
+    },
+    {
+      "filename": "cju8abobpqbir08189u01huru.jpg",
+      "dice": 0.9033690690994263,
+      "iou": 0.8237676024436951
+    },
+    {
+      "filename": "cju8aeei7q8k308173n9y4klv.jpg",
+      "dice": 0.9721632599830627,
+      "iou": 0.9458342790603638
+    },
+    {
+      "filename": "cju8b7aqtr4a00987coba14b7.jpg",
+      "dice": 0.969210147857666,
+      "iou": 0.9402597546577454
+    },
+    {
+      "filename": "cju8c2rqzs5t80850d0zky5dy.jpg",
+      "dice": 0.7952919602394104,
+      "iou": 0.6601532697677612
+    },
+    {
+      "filename": "cju8c3xs7sauj0801ieyzezr5.jpg",
+      "dice": 0.9531640410423279,
+      "iou": 0.9105190634727478
+    },
+    {
+      "filename": "cjyzjzssvd8pq0838f4nolj5l.jpg",
+      "dice": 0.691129744052887,
+      "iou": 0.5280353426933289
+    },
+    {
+      "filename": "cjyzk8qieoboa0848ogj51wwm.jpg",
+      "dice": 0.9767136573791504,
+      "iou": 0.9544872045516968
+    },
+    {
+      "filename": "cjyzufihqquiw0a46jatrbwln.jpg",
+      "dice": 0.8555543422698975,
+      "iou": 0.7475709915161133
+    },
+    {
+      "filename": "cjyzurzvohqnr0794es1itzek.jpg",
+      "dice": 0.9627060890197754,
+      "iou": 0.9280937910079956
+    },
+    {
+      "filename": "ck2bxw18mmz1k0725litqq2mc.jpg",
+      "dice": 0.21258096396923065,
+      "iou": 0.11893180012702942
+    }
+  ]
+}
