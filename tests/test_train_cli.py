@@ -95,6 +95,12 @@ def test_explicit_checkpoint_dir_takes_precedence() -> None:
     assert cfg["training"]["checkpoint_dir"] == "outputs/custom"
 
 
+def test_augmentation_cli_override() -> None:
+    args = parse_args(["--aug", "polyp_full"])
+    cfg = apply_cli_overrides(_load_base_cfg(), args)
+    assert cfg["data"]["augmentation"] == "polyp_full"
+
+
 @pytest.mark.parametrize(
     "sched_name,epochs,warmup_epochs",
     [

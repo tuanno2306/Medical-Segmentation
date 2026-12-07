@@ -58,6 +58,8 @@ data/processed/*
 data/splits/*
 !data/splits/.gitkeep
 
+data/external/
+
 outputs/checkpoints/*
 !outputs/checkpoints/.gitkeep
 

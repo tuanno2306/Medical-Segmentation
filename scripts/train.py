@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 
 from src.datasets.polyp_dataset import PolypDataset
 from src.datasets.split_dataset import split_image_mask_pairs
-from src.datasets.transform import SegmentationTransform
+from src.datasets.transform import VALID_AUGMENTATIONS, SegmentationTransform
 from src.engine.evaluator import Evaluator
 from src.engine.losses import build_loss
 from src.engine.trainer import Trainer
@@ -42,6 +42,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--num-workers", "--num_workers", dest="num_workers", type=int, default=None, help="Override DataLoader num_workers")
     parser.add_argument("--seed", type=int, default=None, help="Override training random seed")
     parser.add_argument("--split-seed", "--split_seed", dest="split_seed", type=int, default=None, help="Override train/val/test split seed")
+    parser.add_argument(
+        "--augmentation",
+        "--aug",
+        dest="augmentation",
+        type=str,
+        choices=list(VALID_AUGMENTATIONS),
+        default=None,
+        help="Override training augmentation preset (none, basic, geometric, polyp_full)",
+    )
 
     # Training overrides
     parser.add_argument("--epochs", type=int, default=None, help="Override number of training epochs")
@@ -100,6 +109,8 @@ def apply_cli_overrides(cfg: dict[str, Any], args: argparse.Namespace) -> dict[s
         cfg["data"]["split_seed"] = cfg["data"]["seed"]
     if args.seed is not None:
         cfg["data"]["seed"] = args.seed
+    if args.augmentation is not None:
+        cfg["data"]["augmentation"] = args.augmentation
 
     # Training
     if args.epochs is not None:
@@ -232,9 +243,13 @@ def main() -> None:
     image_size = cfg["data"]["image_size"]
     batch_size = cfg["data"]["batch_size"]
     num_workers = cfg["data"]["num_workers"]
+    augmentation = cfg["data"].get("augmentation", "basic")
 
     train_ds = PolypDataset(
-        splits["train"], transform=SegmentationTransform(image_size=image_size, is_train=True)
+        splits["train"],
+        transform=SegmentationTransform(
+            image_size=image_size, is_train=True, augmentation=augmentation
+        ),
     )
     val_ds = PolypDataset(
         splits["val"], transform=SegmentationTransform(image_size=image_size, is_train=False)

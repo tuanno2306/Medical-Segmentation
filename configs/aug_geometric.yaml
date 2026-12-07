@@ -1,0 +1,47 @@
+model:
+  name: segformer
+  backbone: nvidia/mit-b4
+  in_channels: 3
+  num_classes: 1
+  pretrained: true
+  freeze_encoder: false
+  dropout: 0.0
+
+data:
+  images_dir: data/raw/images
+  masks_dir: data/raw/masks
+  image_size: 256
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+  batch_size: 4
+  num_workers: 2
+  seed: 42
+  split_seed: 42
+  augmentation: geometric
+
+training:
+  epochs: 60
+  encoder_lr: 6.0e-05
+  decoder_lr: 6.0e-05
+  weight_decay: 0.0
+  loss: bce
+  scheduler: cosine
+  warmup_epochs: 0
+  grad_accum_steps: 1
+  early_stopping_patience: 10
+  checkpoint_dir: outputs/checkpoints/aug-geometric
+
+wandb:
+  enabled: true
+  entity: noct2306-uet
+  project: BTL_DL_2026
+  run_name: aug-geometric
+  tags:
+    - segformer
+    - mit-b4
+    - bce
+    - augmentation
+    - geometric
+  log_images: false
+  log_image_every_n_epochs: 0
