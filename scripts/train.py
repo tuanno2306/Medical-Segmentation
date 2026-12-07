@@ -9,6 +9,12 @@ import yaml
 from dotenv import load_dotenv
 from torch.utils.data import DataLoader
 
+from scripts.evaluate import (
+    _save_split_outputs,
+    collect_image_mask_pairs,
+    evaluate_external_dataset,
+    resolve_external_dataset_dirs,
+)
 from src.datasets.polyp_dataset import PolypDataset
 from src.datasets.split_dataset import split_image_mask_pairs
 from src.datasets.transform import VALID_AUGMENTATIONS, SegmentationTransform
@@ -85,6 +91,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--tags", nargs="+", default=None, help="Extra W&B tags to append to config tags")
     parser.add_argument("--log-images", "--log_images", dest="log_images", action="store_true", help="Enable W&B prediction overlay logging")
     parser.add_argument("--no-wandb", "--no_wandb", dest="no_wandb", action="store_true", help="Disable W&B logging")
+
+    # External test evaluation (optional, runs automatically after training and logs to same W&B run)
+    parser.add_argument("--eval-external", "--eval_external", dest="eval_external", action="store_true", help="Automatically evaluate best checkpoint on external dataset (default CVC-ClinicDB) and log to the same W&B run")
+    parser.add_argument("--no-eval-external", "--no_eval_external", dest="no_eval_external", action="store_true", help="Disable external test evaluation even if enabled in YAML")
     return parser.parse_args(argv)
 
 
@@ -153,6 +163,16 @@ def apply_cli_overrides(cfg: dict[str, Any], args: argparse.Namespace) -> dict[s
             cfg["wandb"]["log_image_every_n_epochs"] = 5
     if args.no_wandb:
         cfg["wandb"]["enabled"] = False
+
+    # External test
+    if args.eval_external:
+        ext_cfg = dict(cfg.get("external_test") or {})
+        ext_cfg["enabled"] = True
+        cfg["external_test"] = ext_cfg
+    if args.no_eval_external:
+        ext_cfg = dict(cfg.get("external_test") or {})
+        ext_cfg["enabled"] = False
+        cfg["external_test"] = ext_cfg
 
     return cfg
 
@@ -334,6 +354,58 @@ def main() -> None:
             )
 
         print("Test metrics:", {k: round(v, 4) for k, v in test_metrics.items()})
+
+        ext_cfg = cfg.get("external_test") or {}
+        if ext_cfg.get("enabled", False):
+            ext_images_dir, ext_masks_dir = resolve_external_dataset_dirs(
+                images_dir=ext_cfg.get("images_dir"),
+                masks_dir=ext_cfg.get("masks_dir"),
+                hf_dataset=ext_cfg.get("hf_dataset", "berkaytrhn/cvc-clinicdb"),
+                hf_subdir=ext_cfg.get("hf_subdir", "CVC-ClinicDB"),
+                images_subdir=ext_cfg.get("images_subdir", "Original"),
+                masks_subdir=ext_cfg.get("masks_subdir", "Ground Truth"),
+                download_dir=ext_cfg.get("download_dir", "data/external/cvc_clinicdb"),
+            )
+            ext_pairs = collect_image_mask_pairs(ext_images_dir, ext_masks_dir)
+            ext_out_dir = Path(
+                ext_cfg.get("output_dir")
+                or (Path(train_cfg["checkpoint_dir"]) / "external_test")
+            )
+            save_samples = int(ext_cfg.get("save_samples", 8))
+            samples_dir = ext_out_dir / "samples" if save_samples > 0 else None
+
+            print(
+                f"\n--- Running External Test ({ext_cfg.get('hf_dataset', ext_images_dir.name)}): "
+                f"{len(ext_pairs)} images ---"
+            )
+            ext_summary, ext_rows = evaluate_external_dataset(
+                model=model,
+                criterion=criterion,
+                pairs=ext_pairs,
+                image_size=image_size,
+                batch_size=int(ext_cfg.get("batch_size", max(batch_size, 16))),
+                num_workers=num_workers,
+                device=device,
+                threshold=float(ext_cfg.get("threshold", 0.5)),
+                save_samples=save_samples,
+                samples_dir=samples_dir,
+            )
+            ext_summary["checkpoint"] = str(best_ckpt_path)
+            ext_summary["images_dir"] = str(ext_images_dir)
+            ext_summary["masks_dir"] = str(ext_masks_dir)
+            _save_split_outputs(
+                "External Test (CVC-ClinicDB)",
+                ext_summary,
+                ext_rows,
+                ext_out_dir,
+                samples_dir,
+            )
+
+            ext_wandb_payload = {
+                **{f"external_test/{k}": v for k, v in ext_summary["dataset_level"].items()},
+                **{f"external_test_macro/{k}": v for k, v in ext_summary["per_image"].items()},
+            }
+            logger.log_summary_metrics(ext_wandb_payload)
     finally:
         logger.finish()
 

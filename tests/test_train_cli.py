@@ -96,9 +96,14 @@ def test_explicit_checkpoint_dir_takes_precedence() -> None:
 
 
 def test_augmentation_cli_override() -> None:
-    args = parse_args(["--aug", "polyp_full"])
+    args = parse_args(["--aug", "polyp_full", "--eval-external"])
     cfg = apply_cli_overrides(_load_base_cfg(), args)
     assert cfg["data"]["augmentation"] == "polyp_full"
+    assert cfg["external_test"]["enabled"] is True
+
+    args_off = parse_args(["--no-eval-external"])
+    cfg_off = apply_cli_overrides(cfg, args_off)
+    assert cfg_off["external_test"]["enabled"] is False
 
 
 @pytest.mark.parametrize(

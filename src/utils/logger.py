@@ -70,6 +70,15 @@ class WandbLogger:
         for k, v in prefixed.items():
             self.run.summary[k] = v
 
+    def log_summary_metrics(self, metrics: dict[str, float]) -> None:
+        """Log namespaced scalar metrics (e.g. `external_test/dice`) and store in run summary."""
+        if not self.enabled or self.run is None:
+            return
+        payload = {k: float(v) for k, v in metrics.items()}
+        wandb.log(payload)
+        for k, v in payload.items():
+            self.run.summary[k] = v
+
     def log_predictions(
         self,
         images: torch.Tensor,

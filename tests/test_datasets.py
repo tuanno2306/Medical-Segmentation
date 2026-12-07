@@ -71,3 +71,5 @@ def test_augmentation_yaml_configs(
     assert cfg["training"]["decoder_lr"] == pytest.approx(6.0e-5)
     assert cfg["data"]["augmentation"] == expected_aug
     assert cfg["wandb"]["run_name"] == expected_run
+    assert cfg["external_test"]["enabled"] is True
+    assert cfg["external_test"]["hf_dataset"] == "berkaytrhn/cvc-clinicdb"

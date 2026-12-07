@@ -167,35 +167,60 @@ def collect_image_mask_pairs(
     return pairs
 
 
-def resolve_dataset_dirs(args: argparse.Namespace) -> tuple[Path, Path]:
-    """Return (images_dir, masks_dir) for the external dataset, downloading if needed."""
-    if args.images_dir is not None and args.masks_dir is not None:
-        return Path(args.images_dir), Path(args.masks_dir)
+def resolve_external_dataset_dirs(
+    images_dir: str | Path | None = None,
+    masks_dir: str | Path | None = None,
+    hf_dataset: str = "berkaytrhn/cvc-clinicdb",
+    hf_subdir: str = "CVC-ClinicDB",
+    images_subdir: str = "Original",
+    masks_subdir: str = "Ground Truth",
+    download_dir: str | Path = "data/external/cvc_clinicdb",
+) -> tuple[Path, Path]:
+    """Return (images_dir, masks_dir) for an external dataset, downloading from HF if needed."""
+    if images_dir is not None and masks_dir is not None:
+        return Path(images_dir), Path(masks_dir)
 
-    if args.images_dir is not None or args.masks_dir is not None:
-        raise ValueError("Provide both --images-dir and --masks-dir, or neither.")
+    if images_dir is not None or masks_dir is not None:
+        raise ValueError("Provide both images_dir and masks_dir, or neither.")
 
-    local_root = Path(args.download_dir)
-    base_dir = local_root / args.hf_subdir if args.hf_subdir else local_root
-    images_dir = base_dir / args.images_subdir
-    masks_dir = base_dir / args.masks_subdir
+    local_root = Path(download_dir)
+    base_dir = local_root / hf_subdir if hf_subdir else local_root
+    resolved_images = base_dir / images_subdir
+    resolved_masks = base_dir / masks_subdir
 
-    if not (images_dir.is_dir() and masks_dir.is_dir() and any(images_dir.iterdir())):
+    if not (
+        resolved_images.is_dir()
+        and resolved_masks.is_dir()
+        and any(resolved_images.iterdir())
+    ):
         from huggingface_hub import snapshot_download
 
-        allow_patterns = f"{args.hf_subdir}/*" if args.hf_subdir else None
+        allow_patterns = f"{hf_subdir}/*" if hf_subdir else None
         print(
-            f"Downloading HuggingFace dataset '{args.hf_dataset}' "
-            f"(subdir='{args.hf_subdir}') -> {local_root} ..."
+            f"Downloading HuggingFace dataset '{hf_dataset}' "
+            f"(subdir='{hf_subdir}') -> {local_root} ..."
         )
         snapshot_download(
-            repo_id=args.hf_dataset,
+            repo_id=hf_dataset,
             repo_type="dataset",
             local_dir=str(local_root),
             allow_patterns=allow_patterns,
         )
 
-    return images_dir, masks_dir
+    return resolved_images, resolved_masks
+
+
+def resolve_dataset_dirs(args: argparse.Namespace) -> tuple[Path, Path]:
+    """Return (images_dir, masks_dir) for the external dataset, downloading if needed."""
+    return resolve_external_dataset_dirs(
+        images_dir=args.images_dir,
+        masks_dir=args.masks_dir,
+        hf_dataset=args.hf_dataset,
+        hf_subdir=args.hf_subdir,
+        images_subdir=args.images_subdir,
+        masks_subdir=args.masks_subdir,
+        download_dir=args.download_dir,
+    )
 
 
 def resolve_internal_test_pairs(
@@ -562,7 +587,7 @@ def main() -> None:
             enabled=True,
         )
         try:
-            logger.log_test_metrics(wandb_payload)
+            logger.log_summary_metrics(wandb_payload)
         finally:
             logger.finish()
 

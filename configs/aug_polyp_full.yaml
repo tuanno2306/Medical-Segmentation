@@ -45,3 +45,14 @@ wandb:
     - polyp-full
   log_images: false
   log_image_every_n_epochs: 0
+
+external_test:
+  enabled: true
+  hf_dataset: berkaytrhn/cvc-clinicdb
+  hf_subdir: CVC-ClinicDB
+  images_subdir: Original
+  masks_subdir: Ground Truth
+  download_dir: data/external/cvc_clinicdb
+  batch_size: 16
+  threshold: 0.5
+  save_samples: 8
