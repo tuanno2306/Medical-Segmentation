@@ -1,0 +1,5 @@
+encoder: segformer-b4
+batch_size: 4
+scheduler: poly
+warmup_epochs: 5
+run_name: gs3-poly-b4

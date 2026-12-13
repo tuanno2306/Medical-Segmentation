@@ -10,17 +10,15 @@ def save_examples(dataset, predictions, scores, path):
     ranked = sorted(range(len(scores)), key=lambda idx: scores[idx]["dice"])
     low_count = min(5, (len(ranked) + 1) // 2)
     high_count = min(5, len(ranked) - low_count)
-    examples = [
-        (f"Lowest #{rank}", idx)
-        for rank, idx in enumerate(ranked[:low_count], start=1)
-    ]
+    examples = [(f"Lowest #{rank}", idx) for rank, idx in enumerate(ranked[:low_count], start=1)]
     examples.extend(
         (f"Highest #{rank}", idx)
-        for rank, idx in enumerate(reversed(ranked[len(ranked) - high_count:]), start=1)
+        for rank, idx in enumerate(reversed(ranked[len(ranked) - high_count :]), start=1)
     )
-    fig, axes = plt.subplots(len(examples), 3, figsize=(10, 3.4 * len(examples)),
-                             squeeze=False, layout="constrained")
-    for (label, idx), row in zip(examples, axes):
+    fig, axes = plt.subplots(
+        len(examples), 3, figsize=(10, 3.4 * len(examples)), squeeze=False, layout="constrained"
+    )
+    for (label, idx), row in zip(examples, axes, strict=True):
         image, target = dataset[idx]
         if dataset.rgb_mean is not None:
             image = (image * dataset.rgb_std + dataset.rgb_mean).clamp(0, 1)

@@ -1,63 +1,100 @@
 # Polyp segmentation on Kvasir-SEG
 
-This project compares a U-Net trained from scratch with pretrained CNN encoders and Transformer-based segmentation models. Each model predicts a binary polyp mask from an RGB endoscopy image. The reference experiment is **U-Net from scratch with binary cross-entropy (BCE)**.
+This project compares six models for pixel-level polyp segmentation in RGB endoscopy
+images. Each model predicts a binary mask, with 1 for polyp and 0 for background.
+The baseline is U-Net trained from scratch with binary cross-entropy (BCE).
+The comparison covers pretrained CNN encoders and Transformer models. The report
+also studies loss functions, hyperparameter tuning, augmentation, external evaluation
+on CVC-ClinicDB, and zero-shot SAM with box prompts.
 
-## Data and evaluation
+## Setup
 
-Place the 1,000 paired images and masks under `data/raw/Kvasir-SEG/images/` and `data/raw/Kvasir-SEG/masks/`. The shared manifests contain 800 training, 100 validation and 100 test images. The split is by image. Patient-level independence has not been verified. [Dataset](https://datasets.simula.no/kvasir-seg/) | [EDA notebook](notebooks/01_eda.ipynb) | [Split manifests](data/splits/)
+1. Obtain the source code and open a terminal in the repository root. Create a Python 3.11 environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS/Linux.
+2. Install the dependencies with `python -m pip install -r requirements.txt`. Use a CUDA-enabled PyTorch installation for GPU training.
+3. Download [Kvasir-SEG](https://datasets.simula.no/kvasir-seg/) and extract it so the paired files are in `data/raw/Kvasir-SEG/images/` and `data/raw/Kvasir-SEG/masks/`. Keep the original filenames. The committed [split manifests](data/splits/) define 800 training, 100 validation, and 100 test images.
 
-The BCE pipeline resizes images and masks to 256 x 256 and applies ImageNet normalization to RGB inputs. It uses nearest-neighbor interpolation for masks. The checkpoint with the highest mean validation Dice is evaluated on the test set. Predictions are thresholded at 0.5, then Dice and IoU are computed per image and averaged across the 100 images.
+## Train and evaluate
 
-## Train and evaluate the baseline
-
-Run these commands from the repository root. The baseline uses Adam, a learning rate of `1e-4`, batch size 4, 60 epochs and seed 42. The team used Kaggle for training and Weights & Biases to track training and validation curves in `BTL_DL_2026`. Append `--wandb` to the training command to enable tracking.
+Run the baseline from the repository root:
 
 ```sh
-python -m pip install -r requirements.txt
 python -m scripts.train --config configs/comparison.yaml --encoder scratch
-python -m scripts.evaluate --checkpoint outputs/unet-scratch-bce-s42/best.pt --output-dir outputs/test-scratch-bce-s42
+python -m scripts.evaluate --checkpoint outputs/unet-scratch-bce-s42/best.pt
 ```
 
-By default, evaluation writes beside the checkpoint under `evaluation/<checkpoint filename>/<split name>/`. Use `--output-dir` to select another directory. The evaluator writes per-image scores to `metrics.json` and visualizes the five lowest- and five highest-Dice cases in `examples.png`.
+Training saves the resolved configuration, epoch metrics, and checkpoints under
+`outputs/<run-name>/`. The best checkpoint is selected by mean validation Dice.
+Add `--wandb` to track a run in Weights & Biases, or read `history.jsonl` locally.
 
-## Models
+| Model | Training options |
+| --- | --- |
+| U-Net from scratch | `--config configs/comparison.yaml --encoder scratch` |
+| U-Net with ResNet34, ResNet50, or EfficientNet-B0 | Same config with `--encoder resnet34`, `resnet50`, or `efficientnet-b0` |
+| TransUNet | `--config configs/transunet_bce.yaml` |
+| SegFormer-B4 | `--config configs/segformer_b4.yaml` |
 
-| Architecture | Encoder ID | Training configuration |
-| --- | --- | --- |
-| U-Net from scratch | `scratch` | `configs/comparison.yaml` |
-| U-Net with pretrained encoder | `resnet34`, `resnet50`, `efficientnet-b0` | `configs/comparison.yaml` |
-| TransUNet with a ResNet50 encoder | `transunet` | `configs/transunet_bce.yaml` (batch size 2) |
-| SegFormer | `segformer-b0` through `segformer-b5` | `configs/comparison.yaml` |
+For another model, pass its saved `best.pt` to the same evaluator. The shared
+pipeline works at 256 × 256 and uses a prediction threshold of 0.5 for the report
+settings. Evaluation exports `metrics.json`, `per_image_metrics.csv`, and
+`examples.png` under `evaluation/<checkpoint filename>/<split name>/` beside
+the checkpoint. It reports per-image averages and pooled pixel metrics separately.
+Use `--output-dir` to choose another location and `--save-masks` to export masks.
+For a checkpoint from a previous run that lacks an embedded config, supply its
+matching evaluation YAML with `--legacy-config`.
 
-Per-model commands, historical checkpoint formats and experiment settings are documented in the [comparison protocol](configs/README.md).
+## Reproduce the architecture comparison
 
-## Verified test results
+The six models share the [main protocol](configs/README.md). Validation and test
+use per-image means (macro). TransUNet uses batch size 2, the other models use 4.
+These four BCE runs were evaluated on the same 100 test images.
 
-| Model and loss | Selected epoch | Mean Dice | Mean IoU |
-| --- | ---: | ---: | ---: |
-| U-Net from scratch, BCE (baseline) | 54 | 0.8122 | 0.7236 |
-| EfficientNet-B0 U-Net, BCE | 44 | 0.8913 | 0.8264 |
+| Model | Dice | IoU |
+| --- | ---: | ---: |
+| U-Net from scratch + BCE | 0.8122 | 0.7236 |
+| EfficientNet-B0 U-Net + BCE | 0.8913 | 0.8264 |
+| ResNet34 U-Net + BCE | 0.8789 | 0.8117 |
+| SegFormer-B4 + BCE | 0.9223 | 0.8686 |
 
-On the shared test split, the EfficientNet-B0 model scored 0.0791 higher in mean Dice and 0.1028 higher in mean IoU than the scratch baseline. [EfficientNet-B0 per-image scores](outputs/test-efficientnet-b0/metrics.json)
+The ResNet34 and SegFormer-B4 checkpoints (epochs 19 and 28) include verified
+split fingerprints. The two older checkpoints lack training split fingerprints.
+The archived `outputs/test-unet/` results use BCE + Tversky and belong to a
+separate experiment. See the [playbook](docs/playbooks/experiments.md) for
+the remaining differences in the ResNet50 and TransUNet runs.
 
-An earlier exploratory scratch run used BCE + Tversky (equal loss weights, Tversky alpha 0.3 and beta 0.7). Its epoch-59 checkpoint reached mean Dice 0.8139 and mean IoU 0.7223. The historical directory `outputs/test-unet/` contains that run. [BCE + Tversky per-image scores](outputs/test-unet/metrics.json)
-
-## Zero-shot SAM on validation images
-
-SAM ViT-B uses an inclusive bounding box derived from the annotated mask as its prompt. The optional cleaned prompt excludes isolated one-pixel foreground components using 8-neighbor connectivity. Scoring always uses the original annotation. This experiment measures segmentation given an annotated box. The automatic models above receive only the image.
-
-Install the optional dependencies and place the [SAM ViT-B weights](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth) in `outputs/checkpoints/`. From the repository root:
+Run the evaluator on each best checkpoint. Pass its JSON outputs to the table builder.
+It checks the test IDs, training split fingerprints and comparison settings.
 
 ```sh
-python -m pip install -r requirements-sam.txt
-python -m scripts.preview_sam_prompt --clean-box
-python -m scripts.evaluate_sam_sample --limit 3 --clean-box
+python -m scripts.summarize_results outputs/unet-resnet34-bce-s42/evaluation/best.pt/test/metrics.json outputs/segformer-b4-bce-s42/evaluation/best.pt/test/metrics.json
+python -m scripts.predict --checkpoint outputs/unet-scratch-bce-s42/best.pt --image path/to/image.jpg
+```
+
+The CSV goes to `outputs/architecture_comparison.csv`. Single-image prediction
+saves an original-size binary mask and overlay under `outputs/predictions/`.
+See the [experiment playbook](docs/playbooks/experiments.md) for legacy weights,
+loss comparisons, tuning, augmentation, external evaluation and figure generation.
+
+## Optional zero-shot SAM evaluation
+
+Install the SAM dependencies with `python -m pip install -r requirements-sam.txt`
+(requires Git). Save the [SAM ViT-B checkpoint](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth)
+as `outputs/checkpoints/sam_vit_b_01ec64.pth`.
+
+```sh
 python -m scripts.evaluate_sam_sample
 python -m scripts.evaluate_sam_sample --clean-box
 ```
 
-The last two commands evaluate all 100 images in `data/splits/val.txt`. Each run saves original-resolution masks and comparison panels, plus per-image and mean Dice and IoU scored at 256 x 256. The default output directory includes the prompt type, split and image count.
+Both commands evaluate the 100 validation images using boxes derived from the
+ground-truth masks. Filtering isolated pixels before building the box improved
+the reported validation Dice from 0.8243 to 0.8900. Both runs score against the
+original ground truth.
 
-## Tests
+## Run the tests
 
-From the repository root, run `python -m unittest discover -s tests -v`. The CPU suite checks the committed split manifests, dataset preprocessing, model output shapes, losses and metrics. It uses synthetic inputs and locally initialized model weights.
+```sh
+python -m pip install -r requirements-dev.txt
+python -m ruff check .
+python -m ruff format --check .
+python -m pytest -q
+```

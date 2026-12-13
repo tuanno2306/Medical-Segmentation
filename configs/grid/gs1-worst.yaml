@@ -1,0 +1,4 @@
+encoder: segformer-b4
+encoder_lr: 0.00003
+decoder_lr: 0.00003
+run_name: gs1-lr-3e5

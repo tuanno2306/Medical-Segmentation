@@ -2,7 +2,8 @@
 
 import torch
 import torch.nn as nn
-from torchvision.models import resnet50, ResNet50_Weights
+from torchvision.models import ResNet50_Weights, resnet50
+
 
 class DoubleConv(nn.Module):
     def __init__(self, in_channels, out_channels, mid_channels=None):
@@ -15,10 +16,9 @@ class DoubleConv(nn.Module):
             nn.Conv2d(in_channels, mid_channels, kernel_size=3, padding=1, bias=False),
             nn.BatchNorm2d(mid_channels),
             nn.ReLU(inplace=True),
-
             nn.Conv2d(mid_channels, out_channels, kernel_size=3, padding=1, bias=False),
             nn.BatchNorm2d(out_channels),
-            nn.ReLU(inplace=True)
+            nn.ReLU(inplace=True),
         )
 
     def forward(self, x):
@@ -29,18 +29,10 @@ class DecoderBlock(nn.Module):
     def __init__(self, in_channels, skip_channels, out_channels):
         super().__init__()
 
-        self.conv = DoubleConv(
-            in_channels + skip_channels,
-            out_channels
-        )
+        self.conv = DoubleConv(in_channels + skip_channels, out_channels)
 
     def forward(self, x, skip):
-        x = nn.functional.interpolate(
-            x,
-            size=skip.shape[2:],
-            mode="bilinear",
-            align_corners=False
-        )
+        x = nn.functional.interpolate(x, size=skip.shape[2:], mode="bilinear", align_corners=False)
 
         x = torch.cat([x, skip], dim=1)
         return self.conv(x)
@@ -50,18 +42,11 @@ class ResNet50UNet(nn.Module):
     def __init__(self, pretrained=True, n_classes=1):
         super().__init__()
 
-        weights = (
-            ResNet50_Weights.IMAGENET1K_V2
-            if pretrained else None
-        )
+        weights = ResNet50_Weights.IMAGENET1K_V2 if pretrained else None
 
         backbone = resnet50(weights=weights)
 
-        self.encoder_conv1 = nn.Sequential(
-            backbone.conv1,
-            backbone.bn1,
-            backbone.relu
-        )
+        self.encoder_conv1 = nn.Sequential(backbone.conv1, backbone.bn1, backbone.relu)
         self.encoder_maxpool = backbone.maxpool
         self.encoder_layer1 = backbone.layer1
         self.encoder_layer2 = backbone.layer2
@@ -80,9 +65,7 @@ class ResNet50UNet(nn.Module):
         input_image = x
 
         x1 = self.encoder_conv1(x)
-        x2 = self.encoder_layer1(
-            self.encoder_maxpool(x1)
-        )
+        x2 = self.encoder_layer1(self.encoder_maxpool(x1))
         x3 = self.encoder_layer2(x2)
         x4 = self.encoder_layer3(x3)
         x5 = self.encoder_layer4(x4)

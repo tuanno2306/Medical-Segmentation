@@ -26,5 +26,7 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(tuple(logits.shape), (1, 1, 64, 96))
                 self.assertTrue(torch.isfinite(logits).all())
                 if encoder.startswith("segformer-"):
-                    self.assertEqual(model.backbone_name, encoder.replace("segformer-", "nvidia/mit-"))
+                    self.assertEqual(
+                        model.backbone_name, encoder.replace("segformer-", "nvidia/mit-")
+                    )
                 del model

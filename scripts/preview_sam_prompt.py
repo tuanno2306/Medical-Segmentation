@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-
+from src.datasets.splits import read_manifest
 from src.models.sam_prompt import prompt_box
 
 
@@ -18,7 +18,7 @@ def main():
     parser.add_argument("--clean-box", action="store_true")
     args = parser.parse_args()
     root = args.data_dir
-    names = args.split_file.read_text(encoding="utf-8").split()
+    names = read_manifest(args.split_file)
     if not names:
         parser.error("Expected a nonempty split")
     filename = names[0]

@@ -7,7 +7,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 from transformers import SegformerConfig, SegformerForSemanticSegmentation
 
-
 _MIT_VARIANT_CONFIGS: dict[str, dict[str, Any]] = {
     "nvidia/mit-b0": {
         "depths": [2, 2, 2, 2],
@@ -106,9 +105,7 @@ class SegFormer(nn.Module):
         return segformer.encoder.patch_embeddings[0]
 
     @staticmethod
-    def _adapt_first_conv(
-        old_conv: nn.Conv2d, in_channels: int, pretrained: bool
-    ) -> nn.Conv2d:
+    def _adapt_first_conv(old_conv: nn.Conv2d, in_channels: int, pretrained: bool) -> nn.Conv2d:
         new_conv = nn.Conv2d(
             in_channels,
             old_conv.out_channels,
@@ -143,21 +140,13 @@ class SegFormer(nn.Module):
             for param in module.parameters():
                 param.requires_grad = True
 
-    def get_param_groups(
-        self, encoder_lr: float, decoder_lr: float
-    ) -> list[dict[str, Any]]:
+    def get_param_groups(self, encoder_lr: float, decoder_lr: float) -> list[dict[str, Any]]:
         """Return optimizer parameter groups with differential learning rates."""
         encoder_params = [
-            p
-            for m in self._encoder_modules()
-            for p in m.parameters()
-            if p.requires_grad
+            p for m in self._encoder_modules() for p in m.parameters() if p.requires_grad
         ]
         decoder_params = [
-            p
-            for m in self._decoder_modules()
-            for p in m.parameters()
-            if p.requires_grad
+            p for m in self._decoder_modules() for p in m.parameters() if p.requires_grad
         ]
         groups: list[dict[str, Any]] = []
         if encoder_params:
@@ -169,6 +158,4 @@ class SegFormer(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         input_size = x.shape[-2:]
         logits = self.model(pixel_values=x).logits
-        return F.interpolate(
-            logits, size=input_size, mode="bilinear", align_corners=False
-        )
+        return F.interpolate(logits, size=input_size, mode="bilinear", align_corners=False)

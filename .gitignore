@@ -99,3 +99,7 @@ mlruns/
 *~
 .DS_Store
 Thumbs.db
+
+# Local experiment data and run outputs
+/data/external/
+/outputs/*

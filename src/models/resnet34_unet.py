@@ -7,6 +7,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchvision.models import ResNet34_Weights, resnet34
 
+
 class ConvBlock(nn.Module):
     """Double 3x3 convolution block with BatchNorm, ReLU, and optional Dropout2d."""
 
@@ -51,20 +52,14 @@ class DecoderBlock(nn.Module):
                 nn.Conv2d(in_channels, up_channels, kernel_size=1, bias=False),
             )
         else:
-            self.up = nn.ConvTranspose2d(
-                in_channels, up_channels, kernel_size=2, stride=2
-            )
+            self.up = nn.ConvTranspose2d(in_channels, up_channels, kernel_size=2, stride=2)
 
-        self.conv = ConvBlock(
-            up_channels + skip_channels, out_channels, dropout=dropout
-        )
+        self.conv = ConvBlock(up_channels + skip_channels, out_channels, dropout=dropout)
 
     def forward(self, x: torch.Tensor, skip: torch.Tensor) -> torch.Tensor:
         x = self.up(x)
         if x.shape[-2:] != skip.shape[-2:]:
-            x = F.interpolate(
-                x, size=skip.shape[-2:], mode="bilinear", align_corners=False
-            )
+            x = F.interpolate(x, size=skip.shape[-2:], mode="bilinear", align_corners=False)
         x = torch.cat([x, skip], dim=1)
         return self.conv(x)
 
@@ -122,9 +117,7 @@ class ResNet34UNet(nn.Module):
             self.freeze_encoder()
 
     @staticmethod
-    def _adapt_first_conv(
-        old_conv: nn.Conv2d, in_channels: int, pretrained: bool
-    ) -> nn.Conv2d:
+    def _adapt_first_conv(old_conv: nn.Conv2d, in_channels: int, pretrained: bool) -> nn.Conv2d:
         new_conv = nn.Conv2d(
             in_channels,
             old_conv.out_channels,
@@ -164,21 +157,13 @@ class ResNet34UNet(nn.Module):
             for param in module.parameters():
                 param.requires_grad = True
 
-    def get_param_groups(
-        self, encoder_lr: float, decoder_lr: float
-    ) -> list[dict[str, Any]]:
+    def get_param_groups(self, encoder_lr: float, decoder_lr: float) -> list[dict[str, Any]]:
         """Return optimizer parameter groups with differential learning rates."""
         encoder_params = [
-            p
-            for m in self._encoder_modules()
-            for p in m.parameters()
-            if p.requires_grad
+            p for m in self._encoder_modules() for p in m.parameters() if p.requires_grad
         ]
         decoder_params = [
-            p
-            for m in self._decoder_modules()
-            for p in m.parameters()
-            if p.requires_grad
+            p for m in self._decoder_modules() for p in m.parameters() if p.requires_grad
         ]
         groups: list[dict[str, Any]] = []
         if encoder_params:
