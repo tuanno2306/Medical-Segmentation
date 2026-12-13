@@ -1,5 +1,3 @@
-
-
 from .unet import UNet
 
 
@@ -23,7 +21,9 @@ def build_model(config, *, pretrained=True):
         from .transunet import TransUNet
 
         options = ("embed_dim", "num_heads", "num_layers", "mlp_dim", "dropout")
-        return TransUNet(pretrained=pretrained, **{key: config[key] for key in options if key in config})
+        return TransUNet(
+            pretrained=pretrained, **{key: config[key] for key in options if key in config}
+        )
     if encoder == "resnet34":
         from .resnet34_unet import ResNet34UNet
 

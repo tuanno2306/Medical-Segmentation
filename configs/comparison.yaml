@@ -5,6 +5,12 @@ epochs: 60
 batch_size: 4
 image_size: 256
 base_channels: 64
+optimizer: adam
+scheduler: none
+warmup_epochs: 0
+early_stopping_patience: null
+augmentation: none
+dropout: 0.0
 learning_rate: 0.0001
 workers: 0
 seed: 42

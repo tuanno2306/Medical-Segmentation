@@ -1,6 +1,6 @@
 # Kvasir-SEG comparison protocol
 
-Run commands from the repository root. The training script reads `configs/comparison.yaml` by default. Explicit command-line options override the file. Each new run saves its resolved settings in `config.yaml`. Use the unmodified settings for reported runs.
+Run commands from the repository root. The training script reads `configs/comparison.yaml` by default. Explicit command-line options override the file. Each new run saves its resolved settings in `config.yaml`. Every preset inherits comparison.yaml. Each run requires a fresh output directory.
 
 | Encoder ID | Owner | Initialization |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Run commands from the repository root. The training script reads `configs/compar
 | `resnet50` | Hieu | ImageNet-1K encoder |
 | `efficientnet-b0` | Dung | ImageNet-1K encoder |
 
-All four CNN models are registered in `src.models.build_model`. ResNet34 uses four skip-connected decoder blocks followed by full-resolution refinement. ResNet50 uses torchvision IMAGENET1K_V2 and the original RGB input as its final decoder skip. Initialize the decoder from scratch and fine-tune every layer from epoch one. Record the exact encoder weights used. EfficientNet-B2 is an optional additional run.
+All four CNN models are registered in `src.models.build_model`. ResNet34 uses four skip-connected decoder blocks followed by full-resolution refinement. ResNet50 uses torchvision IMAGENET1K_V2 and the original RGB input as its final decoder skip. Initialize the decoder from scratch and fine-tune every layer from epoch one. Record the exact encoder weights used.
 
 ## Training and scoring
 
@@ -25,8 +25,6 @@ All four CNN models are registered in `src.models.build_model`. ResNet34 uses fo
 python -m scripts.train --config configs/comparison.yaml --encoder scratch --wandb
 python -m scripts.evaluate --checkpoint outputs/unet-scratch-bce-s42/best.pt --output-dir outputs/test-scratch-bce-s42
 ```
-
-For pretrained runs, use the corresponding encoder ID after its implementation is registered and give each evaluation its own output directory. Retrain the scratch model from initialization for the BCE comparison.
 
 ## ResNet34 U-Net
 
@@ -74,4 +72,4 @@ python -m scripts.train --config configs/comparison.yaml --encoder segformer-b4 
 python -m scripts.evaluate --checkpoint outputs/segformer-b4-bce-s42/best.pt --output-dir outputs/test-segformer-b4
 ```
 
-The original implementation comes from `tuan1` at `528f9ba`. Historical runs may use different splits, losses or early stopping.
+The original implementation comes from `tuan1` at `528f9ba`. The original B4 run pooled pixels and used a different split. Train it again on main. The segformer_b4.yaml preset is equivalent to comparison.yaml with --encoder segformer-b4.

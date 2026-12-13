@@ -1,0 +1,5 @@
+encoder: segformer-b4
+batch_size: 16
+scheduler: cosine
+warmup_epochs: 5
+run_name: gs3-cosine-b16

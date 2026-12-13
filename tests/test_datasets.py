@@ -36,7 +36,7 @@ class DatasetTest(unittest.TestCase):
             dataset = PolypDataset(root, manifest, (4, 2), [0.5] * 3, [0.5] * 3)
             image, target = dataset[0]
 
-        expected_rgb = torch.tensor([1., -1., -1.]).view(3, 1, 1).expand(3, 2, 4)
+        expected_rgb = torch.tensor([1.0, -1.0, -1.0]).view(3, 1, 1).expand(3, 2, 4)
         torch.testing.assert_close(image, expected_rgb)
-        expected_mask = torch.tensor([0., 0., 1., 1.]).view(1, 1, 4).expand(1, 2, 4)
+        expected_mask = torch.tensor([0.0, 0.0, 1.0, 1.0]).view(1, 1, 4).expand(1, 2, 4)
         torch.testing.assert_close(target, expected_mask)

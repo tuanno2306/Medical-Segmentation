@@ -1,0 +1,4 @@
+encoder: segformer-b4
+augmentation: geometric
+learning_rate: 0.00006
+run_name: aug-geometric
